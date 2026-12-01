@@ -401,7 +401,9 @@ module.exports = async (req, res) => {
 
     // Herramientas internas
     if (q.clave || q.ver) {
-      if (!process.env.PANEL_CLAVE || q.clave !== process.env.PANEL_CLAVE) return res.status(403).send('Acceso no autorizado');
+      const CLAVE = String(process.env.PANEL_CLAVE || '').trim();
+      if (!CLAVE) return res.status(403).send('Acceso no autorizado: esta versión no tiene la variable PANEL_CLAVE.');
+      if (String(q.clave || '').trim() !== CLAVE) return res.status(403).send('Acceso no autorizado: la clave no coincide.');
       return await herramientas(q, res);
     }
 

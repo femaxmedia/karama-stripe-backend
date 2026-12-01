@@ -234,10 +234,11 @@ const CSS = `
 `;
 
 module.exports = async (req, res) => {
-  const CLAVE = process.env.PANEL_CLAVE;
+  const CLAVE = String(process.env.PANEL_CLAVE || '').trim();
   const q = req.query || {};
   res.setHeader('Cache-Control', 'no-store');
-  if (!CLAVE || q.clave !== CLAVE) return res.status(403).send('Acceso no autorizado');
+  if (!CLAVE) return res.status(403).send('Acceso no autorizado: esta versión no tiene la variable PANEL_CLAVE.');
+  if (String(q.clave || '').trim() !== CLAVE) return res.status(403).send('Acceso no autorizado: la clave no coincide.');
 
   try {
     // Botón «Entregado» (o «Deshacer») del Club Karama.
