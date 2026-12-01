@@ -8,6 +8,8 @@
 // (cuando esté el subdominio: https://club.karamacandle.com)
 //
 // Herramientas internas (piden la clave del panel, PANEL_CLAVE):
+//  ?clave=X&accion=datos[&simular=1]       → datos del club en JSON (lo usa Femax OS)
+//  POST ?clave=X&accion=entregar {email, premio, deshacer} → marcar un premio como entregado (Femax OS)
 //  ?clave=X&accion=pruebas                   → PÁGINA DE PRUEBAS con todos los enlaces (no envía nada)
 //  ?clave=X&demo=7                           → página de una clienta inventada con 7 entradas
 //  ?clave=X&ver=email&simular=1              → página de una clienta real contando TODO su historial
@@ -294,8 +296,34 @@ async function paginaPruebas(q) {
 // ---------------------------------------------------------------------------
 const LOTE = 20; // emails de lanzamiento por cada vez que se abre el enlace (límite de tiempo de Vercel)
 
-async function herramientas(q, res) {
+async function herramientas(q, res, req) {
   const accion = q.accion;
+
+  // Datos del club en JSON para Femax OS (sección «Club Karama», vía la función portal-datos de Supabase).
+  if (accion === 'datos') {
+    const socias = await club.clubCompleto(true, { simular: !!q.simular });
+    return res.status(200).json({
+      activo: club.CLUB_ACTIVO, desde: club.CLUB_DESDE, simulacion: !!q.simular, hitos: club.HITOS.map((h) => ({ n: h.n, premio: h.premio, nivel: h.nivel, icono: h.icono })),
+      socias: socias.filter((s) => s.total > 0 || s.premios.length).map((s) => ({
+        email: s.email, nombre: s.nombre, cuenta: s.cuenta, total: s.total, vueltas: s.vueltas, nivel: s.nivel,
+        siguiente: { n: s.siguiente.n, premio: s.siguiente.premio }, faltan: s.faltan, caducado: s.caducado,
+        ultima: s.ultima ? new Date(s.ultima).toISOString() : '', caduca: s.caduca ? new Date(s.caduca).toISOString() : '',
+        premios: s.premios.map((p) => ({ clave: p.clave, hito: p.hito, premio: p.premio, icono: p.icono, taller: p.taller, estado: p.estado,
+          fecha: p.fecha ? new Date(p.fecha * 1000).toISOString() : '', entregado: p.entregado || '', codigo: p.codigo || '' })),
+      })),
+      actualizado: new Date().toISOString(),
+    });
+  }
+
+  // Marcar un premio como entregado (o deshacerlo) desde Femax OS.
+  if (accion === 'entregar') {
+    const b = (req && req.method === 'POST' && req.body && typeof req.body === 'object') ? req.body : q;
+    const email = club.normEmail(b.email);
+    const premio = String(b.premio || '');
+    if (!email || !/^c\d+_h\d+$/.test(premio)) return res.status(400).json({ error: 'Faltan el email o el premio' });
+    const st = await club.guardarPremio(email, premio, { e: b.deshacer ? null : club.hoyISO() });
+    return res.status(200).json({ ok: true, email, premio, entregado: st.e || '' });
+  }
 
   if (accion === 'pruebas') return html(res, await paginaPruebas(q));
 
@@ -404,7 +432,7 @@ module.exports = async (req, res) => {
       const CLAVE = String(process.env.PANEL_CLAVE || '').trim();
       if (!CLAVE) return res.status(403).send('Acceso no autorizado: esta versión no tiene la variable PANEL_CLAVE.');
       if (String(q.clave || '').trim() !== CLAVE) return res.status(403).send('Acceso no autorizado: la clave no coincide.');
-      return await herramientas(q, res);
+      return await herramientas(q, res, req);
     }
 
     // Acceso con código
