@@ -23,6 +23,7 @@
 //  ?clave=X&accion=lanzamiento&enviar=SI     → envío real (solo con CLUB_ACTIVO = true; por tandas)
 
 const club = require('./_club');
+const { paginaVistaPanel } = require('./_vista_panel');
 
 const COOKIE = 'club_karama';
 
@@ -278,10 +279,10 @@ async function paginaPruebas(q) {
     ${l(`?clave=${c}&accion=email&tipo=resena`, 'Email de reseña, con el botón del club', '')}
   </section>
   <section class="card">
-    <h2>3 · Vuestro panel</h2>
-    ${l(`/api/asistentes?clave=${c}&taller=club`, 'Panel Club Karama (real)', 'Desde el lanzamiento: al principio estará vacío')}
-    ${l(`/api/asistentes?clave=${c}&taller=club&simular=1`, 'Panel Club Karama simulado', 'Como si el club existiera desde la primera venta, con las clientas reales. Botones desactivados')}
-    ${l(`/api/asistentes?clave=${c}&simular=1`, 'Lista de asistentes simulada', 'Para ver el aviso «🎁 Tiene vela pendiente»')}
+    <h2>3 · El panel de Karama (pestaña Club Karama)</h2>
+    ${l(`?clave=${c}&accion=vista-panel&simular=1`, 'Panel de Karama · Club Karama (simulación)', 'Como si el club existiera desde la primera venta, con vuestras clientas reales. Así se verá en Femax OS')}
+    ${l(`?clave=${c}&accion=vista-panel&simular=0`, 'Panel de Karama · Club Karama (real)', 'Desde el lanzamiento: al principio estará vacío')}
+    <p class="frase" style="margin:10px 0 0;font-size:13px">En la pestaña Asistencia del panel, junto a cada persona con un regalo pendiente, saldrá «🎁 Tiene vela pendiente».</p>
   </section>
   <section class="card">
     <h2>4 · Clientas reales (simulación)</h2>
@@ -294,25 +295,36 @@ async function paginaPruebas(q) {
 // ---------------------------------------------------------------------------
 // Herramientas internas
 // ---------------------------------------------------------------------------
+// Datos del club en el formato que usa la pestaña «Club Karama» del panel de Karama (Femax OS).
+async function datosClub(simular) {
+  const socias = await club.clubCompleto(true, { simular });
+  return {
+    activo: club.CLUB_ACTIVO, desde: club.CLUB_DESDE, simulacion: !!simular,
+    hitos: club.HITOS.map((h) => ({ n: h.n, premio: h.premio, nivel: h.nivel, icono: h.icono })),
+    socias: socias.filter((s) => s.total > 0 || s.premios.length).map((s) => ({
+      email: s.email, nombre: s.nombre, cuenta: s.cuenta, total: s.total, vueltas: s.vueltas, nivel: s.nivel,
+      siguiente: { n: s.siguiente.n, premio: s.siguiente.premio }, faltan: s.faltan, caducado: s.caducado,
+      ultima: s.ultima ? new Date(s.ultima).toISOString() : '', caduca: s.caduca ? new Date(s.caduca).toISOString() : '',
+      premios: s.premios.map((p) => ({ clave: p.clave, hito: p.hito, premio: p.premio, icono: p.icono, taller: p.taller, estado: p.estado,
+        fecha: p.fecha ? new Date(p.fecha * 1000).toISOString() : '', entregado: p.entregado || '', codigo: p.codigo || '' })),
+    })),
+    actualizado: new Date().toISOString(),
+  };
+}
+
 const LOTE = 20; // emails de lanzamiento por cada vez que se abre el enlace (límite de tiempo de Vercel)
 
 async function herramientas(q, res, req) {
   const accion = q.accion;
 
   // Datos del club en JSON para Femax OS (sección «Club Karama», vía la función portal-datos de Supabase).
-  if (accion === 'datos') {
-    const socias = await club.clubCompleto(true, { simular: !!q.simular });
-    return res.status(200).json({
-      activo: club.CLUB_ACTIVO, desde: club.CLUB_DESDE, simulacion: !!q.simular, hitos: club.HITOS.map((h) => ({ n: h.n, premio: h.premio, nivel: h.nivel, icono: h.icono })),
-      socias: socias.filter((s) => s.total > 0 || s.premios.length).map((s) => ({
-        email: s.email, nombre: s.nombre, cuenta: s.cuenta, total: s.total, vueltas: s.vueltas, nivel: s.nivel,
-        siguiente: { n: s.siguiente.n, premio: s.siguiente.premio }, faltan: s.faltan, caducado: s.caducado,
-        ultima: s.ultima ? new Date(s.ultima).toISOString() : '', caduca: s.caduca ? new Date(s.caduca).toISOString() : '',
-        premios: s.premios.map((p) => ({ clave: p.clave, hito: p.hito, premio: p.premio, icono: p.icono, taller: p.taller, estado: p.estado,
-          fecha: p.fecha ? new Date(p.fecha * 1000).toISOString() : '', entregado: p.entregado || '', codigo: p.codigo || '' })),
-      })),
-      actualizado: new Date().toISOString(),
-    });
+  if (accion === 'datos') return res.status(200).json(await datosClub(!!q.simular));
+
+  // Vista previa de la pestaña «Club Karama» del panel de Karama (Femax OS), con los datos de aquí.
+  if (accion === 'vista-panel') {
+    const sim = q.simular !== '0';
+    const aviso = '<div class="empty" style="text-align:left;margin-bottom:14px"><b>Vista previa</b> de la pestaña «Club Karama» del panel de Karama en Femax OS. Los botones no guardan nada aquí.</div>';
+    return html(res, paginaVistaPanel(await datosClub(sim), aviso));
   }
 
   // Marcar un premio como entregado (o deshacerlo) desde Femax OS.
