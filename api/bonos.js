@@ -21,7 +21,8 @@ module.exports = async (req, res) => {
     // 1) Compras de bonos regalo pagadas.
     const sesiones = [];
     for await (const s of stripe.checkout.sessions.list({ status: 'complete', created: { gte: DESDE }, limit: 100 })) {
-      if ((s.metadata || {}).type === 'gift_voucher' && s.payment_status === 'paid') sesiones.push(s);
+      // También las de 0 € (pruebas o pagadas con otro bono): así sus códigos se emparejan con ellas y no quedan sueltos.
+      if ((s.metadata || {}).type === 'gift_voucher' && ['paid', 'no_payment_required'].includes(s.payment_status)) sesiones.push(s);
     }
 
     // 2) Códigos KARAMA-… de los cupones de bono (velas y recipientes).
@@ -37,8 +38,9 @@ module.exports = async (req, res) => {
     const estado = (p) => (p.times_redeemed > 0 ? 'usado' : p.expires_at && p.expires_at < ahora ? 'caducado' : !p.active ? 'anulado' : 'sin usar');
     const fila = (p) => ({ codigo: p.code, caduca: p.expires_at ? new Date(p.expires_at * 1000).toISOString() : '', estado: estado(p) });
 
-    // 3) Emparejar códigos con su compra: por metadata.session_id, o (códigos antiguos)
-    //    los creados en los 3 minutos siguientes al pago, como hace webhook.js con los reembolsos.
+    // 3) Emparejar códigos con su compra: por metadata.session_id, o (códigos antiguos, sin ese dato)
+    //    por hora: los creados después del pago (hasta 30 min) y más cercanos a él, tantos como bonos se compraron.
+    //    Se recorren las compras en orden, así cada código va a la compra justo anterior.
     const usados = new Set();
     const bonos = sesiones
       .sort((a, b) => a.created - b.created)
@@ -46,8 +48,10 @@ module.exports = async (req, res) => {
         const qty = parseInt((s.metadata || {}).quantity, 10) || 1;
         let mios = codigos.filter((p) => (p.metadata || {}).session_id === s.id);
         if (!mios.length) {
-          const cand = codigos.filter((p) => !usados.has(p.id) && !(p.metadata || {}).session_id && p.created >= s.created - 10 && p.created <= s.created + 180);
-          if (cand.length === qty) mios = cand;
+          mios = codigos
+            .filter((p) => !usados.has(p.id) && !(p.metadata || {}).session_id && p.created >= s.created - 10 && p.created <= s.created + 1800)
+            .sort((a, b) => a.created - b.created)
+            .slice(0, qty);
         }
         mios.forEach((p) => usados.add(p.id));
         const c = s.customer_details || {};
