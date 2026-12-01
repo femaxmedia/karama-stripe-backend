@@ -248,7 +248,12 @@ async function sendGiftEmail(toEmail, codes, expiresAt, taller) {
   await sendEmail(toEmail, 'Tu bono regalo — Karama Candle', html);
 }
 
-async function sendBookingThanksEmail(toEmail, { dateDescription, quantity, taller, bloqueClub }) {
+async function sendBookingThanksEmail(toEmail, datos) {
+  await sendEmail(toEmail, 'Reserva confirmada — Karama Candle', bookingThanksHtml(datos));
+}
+
+// HTML del email de confirmación (también lo usa la página de pruebas del club).
+function bookingThanksHtml({ dateDescription, quantity, taller, bloqueClub }) {
   const nombreTaller = taller === 'recipientes' ? 'el taller de recipientes' : 'el taller de velas';
   const plazasText = quantity > 1 ? `${quantity} plazas` : '1 plaza';
 
@@ -277,8 +282,7 @@ async function sendBookingThanksEmail(toEmail, { dateDescription, quantity, tall
     </p>
   `;
 
-  const html = emailWrapper(body, 'Tu plaza en el taller ya está confirmada');
-  await sendEmail(toEmail, 'Reserva confirmada — Karama Candle', html);
+  return emailWrapper(body, 'Tu plaza en el taller ya está confirmada');
 }
 
 // Aviso interno: cuando una reserva deja la fecha sin plazas, mandamos un
@@ -506,3 +510,6 @@ async function avisarReembolsoBono(email, reembolsado, desactivados, usados, tod
   `;
   await sendEmail(NOTIFY_EMAILS, `Bono regalo reembolsado · ${email}`, emailWrapper(body, 'Bono regalo reembolsado'));
 }
+
+// Para la página de pruebas del Club Karama (no envía nada).
+module.exports.bookingThanksHtml = bookingThanksHtml;

@@ -33,6 +33,8 @@ Funciones de Vercel: pasan de 8 a 9 (límite del plan gratuito: 12).
 `CLUB_ACTIVO = false` en `api/_club.js`: a las clientas no les llega nada del club (la confirmación sale igual que antes). Solo a `PRUEBA_EMAILS` (hola@milicorbo.com, alejandro.femaxmedia@gmail.com).
 
 ## Enlaces (con la clave del panel, PANEL_CLAVE)
+- **Página de pruebas con todos los enlaces:** `/api/club?clave=CLAVE&accion=pruebas` (clientas inventadas, emails en el navegador, panel simulado; no envía nada a clientas)
+- Panel simulado (todo el historial, botones desactivados): `/api/asistentes?clave=CLAVE&taller=club&simular=1`
 - Panel: `/api/asistentes?clave=CLAVE&taller=club`
 - Página de una clienta: `/api/club?clave=CLAVE&ver=email`
 - Lanzamiento (solo lista): `/api/club?clave=CLAVE&accion=lanzamiento`

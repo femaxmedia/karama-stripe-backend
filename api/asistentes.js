@@ -46,8 +46,8 @@ function fechasProximas() {
 }
 
 // Pestañas: Taller de velas · Taller de recipientes · Club Karama
-function pestanas(claveRaw, actual) {
-  const clave = encodeURIComponent(claveRaw);
+function pestanas(claveRaw, actual, sim) {
+  const clave = encodeURIComponent(claveRaw) + (sim ? '&simular=1' : '');
   const fechas = fechasProximas();
   return Object.keys(NOMBRE_TALLER).map((t) => {
     const n = fechas.filter((k) => tallerDe(k) === t).length;
@@ -74,7 +74,8 @@ const fechaCorta = (ms) => new Date(ms).toLocaleDateString('es-ES', { day: 'nume
 // PESTAÑA CLUB KARAMA
 // ---------------------------------------------------------------------------
 async function panelClub(q, res) {
-  const socias = await club.clubCompleto(true);
+  const sim = !!q.simular;
+  const socias = await club.clubCompleto(true, { simular: sim });
   const clave = esc(q.clave);
   const buscar = esc(q.buscar || '');
   const form = (s, p, deshacer) => `
@@ -95,7 +96,7 @@ async function panelClub(q, res) {
     if (p.taller) det += p.codigo ? ` · código <b>${esc(p.codigo)}</b>` : ' · el código se le manda por email';
     if (modo === 'entregado') det = `${esc(p.premio)} · ${p.estado === 'canjeado' ? 'taller gratis ya reservado' : 'entregado el ' + fechaCorta(Date.parse(p.entregado))}`;
     if (modo === 'revisar') det = `<span class="estado-revisar">${esc(p.premio)} entregado, pero ya no le corresponde (¿reembolso?)</span>`;
-    const accion = modo === 'pendiente' ? (p.taller ? '' : form(s, p, false)) : (modo === 'entregado' && p.estado === 'entregado') || modo === 'revisar' ? form(s, p, true) : '';
+    const accion = sim ? '' : modo === 'pendiente' ? (p.taller ? '' : form(s, p, false)) : (modo === 'entregado' && p.estado === 'entregado') || modo === 'revisar' ? form(s, p, true) : '';
     return `<div class="cfila" data-q="${esc((s.nombre + ' ' + s.email).toLowerCase())}">
       <div class="info"><div class="nombre">${p.icono} ${esc(s.nombre)}</div><div class="detalle">${det}</div><div class="email">${esc(s.email)}</div></div>
       ${accion}</div>`;
@@ -127,8 +128,9 @@ async function panelClub(q, res) {
   <p>5 entradas, una vela · 10, una vela de recipiente · 15, un taller gratis</p>
 </header>
 <main class="wrap">
-  <nav class="tabs">${pestanas(q.clave, 'club')}</nav>
-  <p class="ayuda">Cuentan las entradas compradas desde el ${club.fechaEs(club.DESDE_MS)}.</p>
+  <nav class="tabs">${pestanas(q.clave, 'club', sim)}</nav>
+  ${sim ? '' : `<p class="ayuda">Cuentan las entradas compradas desde el ${club.fechaEs(club.DESDE_MS)}.</p>`}
+  ${sim ? '<p class="ayuda" style="background:#2E2622;color:#F3D8CF;border-radius:12px;padding:10px">SIMULACIÓN: cuenta todo el historial como si el club existiera desde la primera venta. Los botones están desactivados.</p>' : ''}
   ${club.CLUB_ACTIVO ? '' : '<p class="ayuda" style="background:#fff;border:1px dashed var(--blush-deep);border-radius:12px;padding:10px">El club aún no está activado: las clientas no reciben ningún email del club todavía.</p>'}
   <section class="club-res" style="margin-top:14px">
     <div><b>${conEntradas}</b><span>clientas sumando</span></div>
@@ -254,7 +256,7 @@ module.exports = async (req, res) => {
 
     const [filas, socias] = await Promise.all([
       analizarTodo(),
-      club.clubCompleto().catch((err) => { console.error('Club: no se pudo cargar para el panel', err); return []; }),
+      club.clubCompleto(false, { simular: !!q.simular }).catch((err) => { console.error('Club: no se pudo cargar para el panel', err); return []; }),
     ]);
     const regalosDe = {};
     socias.forEach((s) => {
@@ -287,11 +289,11 @@ module.exports = async (req, res) => {
     const fechasT = fechas.filter((k) => tallerDe(k) === taller);
     const sel = fechasT.includes(q.fecha) ? q.fecha : fechasT[0];
     const clave = encodeURIComponent(q.clave);
-    const tabs = pestanas(q.clave, taller);
+    const tabs = pestanas(q.clave, taller, !!q.simular);
     const hora = new Date().toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' });
 
     const chips = fechasT.map((k) => `
-      <a class="chip${k === sel ? ' on' : ''}" href="?clave=${clave}&fecha=${k}">
+      <a class="chip${k === sel ? ' on' : ''}" href="?clave=${clave}&fecha=${k}${q.simular ? '&simular=1' : ''}">
         <span class="chip-d">${esc(etiquetaCorta(k))}</span>
         <span class="chip-n">${porFecha[k].total} pers.</span>
       </a>`).join('');

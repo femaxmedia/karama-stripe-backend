@@ -8,6 +8,10 @@
 // (cuando esté el subdominio: https://club.karamacandle.com)
 //
 // Herramientas internas (piden la clave del panel, PANEL_CLAVE):
+//  ?clave=X&accion=pruebas                   → PÁGINA DE PRUEBAS con todos los enlaces (no envía nada)
+//  ?clave=X&demo=7                           → página de una clienta inventada con 7 entradas
+//  ?clave=X&ver=email&simular=1              → página de una clienta real contando TODO su historial
+//  ?clave=X&accion=email&tipo=confirmacion&entradas=5 → ver un email en el navegador (no se envía)
 //  ?clave=X&ver=email@cliente.com            → ver la página de esa clienta (sin código)
 //  ?clave=X&accion=lanzamiento               → lista de quién recibiría el email de lanzamiento (no envía)
 //  ?clave=X&accion=lanzamiento&prueba=hola@milicorbo.com&como=email@cliente.com
@@ -105,7 +109,7 @@ function pagina(titulo, contenido, extraHead = '') {
 
 const ESTADO = { pendiente: 'Pendiente', entregado: 'Entregado', canjeado: 'Usado', caducado: 'Caducado', revisar: 'En revisión' };
 
-function paginaSocia(s, admin) {
+function paginaSocia(s, admin, simulada) {
   const e = club.esc;
   const barra = Array.from({ length: club.CICLO }, (_, i) => {
     const n = i + 1;
@@ -135,7 +139,7 @@ function paginaSocia(s, admin) {
   const hayCodigoPendiente = premios.some((p) => p.taller && p.estado === 'pendiente');
 
   return pagina('Mi Club Karama', `
-${admin ? `<div class="admin">Vista de administración · ${e(s.email)}</div>` : ''}
+${admin ? `<div class="admin">${s.demo ? 'Clienta inventada para pruebas' : simulada ? 'Simulación con todo su historial' : 'Vista de administración'} · ${e(s.email)}</div>` : ''}
 <header>
   <img src="${club.LOGO_URL}" alt="Karama Candle">
   <div class="eyebrow">Mi Club Karama</div>
@@ -233,6 +237,58 @@ function paginaMensaje(titulo, texto) {
 <main class="wrap"><section class="card top"><p class="frase" style="margin-top:0">${texto}</p></section></main>`);
 }
 
+
+// Página de pruebas: todos los enlaces para ver la experiencia sin enviar nada.
+async function paginaPruebas(q) {
+  const c = encodeURIComponent(q.clave);
+  const base = '';
+  const l = (href, texto, nota) => `<a class="item" href="${href}" target="_blank"><b>${texto}</b>${nota ? `<span>${nota}</span>` : ''}</a>`;
+  let reales = '';
+  try {
+    const socias = (await club.clubCompleto(false, { simular: true })).filter((s) => s.total > 0).sort((a, b) => b.total - a.total).slice(0, 8);
+    reales = socias.map((s) => l(`?clave=${c}&ver=${encodeURIComponent(s.email)}&simular=1`, club.esc(s.nombre), `${s.total} entradas en su historial · ${s.cuenta} en la vuelta actual`)).join('');
+  } catch (err) { reales = '<p class="vacio">No se pudieron cargar las clientas.</p>'; }
+  const demos = [[0, 'Recién lanzado: 0 entradas'], [3, '3 entradas: le faltan 2 para la vela'], [5, '5 entradas: vela pendiente'], [12, '12 entradas: vela entregada y vela de recipiente pendiente'], [15, '15 entradas: taller gratis con su código'], [17, '17 entradas: segunda vuelta']];
+  return pagina('Pruebas del Club', `
+<header>
+  <img src="${club.LOGO_URL}" alt="Karama Candle">
+  <div class="eyebrow">Solo para Femax y Karama</div>
+  <h1>Pruebas del Club</h1>
+  <p>Nada de esta página escribe a clientas ni cambia sus datos</p>
+</header>
+<main class="wrap">
+  <style>.item{display:block;text-decoration:none;color:var(--ink);padding:13px 0;border-top:1px solid var(--line);} .item:first-of-type{border-top:none;padding-top:0;} .item b{display:block;font-size:15px;} .item span{display:block;font-size:12.5px;color:var(--stone);margin-top:2px;}</style>
+  <section class="card top">
+    <h2>1 · Lo que ve la clienta</h2>
+    ${l(base + `?accion=salir`, 'Pantalla para entrar (email + código)', 'Prueba a entrar con hola@milicorbo.com: te llega un código de verdad, solo a ti')}
+    ${demos.map(([n, t]) => l(`?clave=${c}&demo=${n}`, t, 'Clienta inventada')).join('')}
+  </section>
+  <section class="card">
+    <h2>2 · Los emails</h2>
+    ${l(`?clave=${c}&accion=email&tipo=lanzamiento`, 'Email de lanzamiento', 'Lo reciben todas las clientas el día que se active')}
+    ${l(`?clave=${c}&accion=email&tipo=confirmacion&entradas=3`, 'Confirmación de reserva con su progreso', 'Lleva 3 entradas')}
+    ${l(`?clave=${c}&accion=email&tipo=confirmacion&entradas=5`, 'Confirmación de la reserva que llega a 5', 'Con «¡Has conseguido tu vela!»')}
+    ${l(`?clave=${c}&accion=email&tipo=premio&entradas=5`, 'Email de premio: vela', '')}
+    ${l(`?clave=${c}&accion=email&tipo=premio&entradas=10`, 'Email de premio: vela de recipiente', '')}
+    ${l(`?clave=${c}&accion=email&tipo=premio&entradas=15`, 'Email de premio: taller gratis', 'Con su código para reservar')}
+    ${l(`?clave=${c}&accion=email&tipo=codigo`, 'Email con el código de acceso', '')}
+    ${l(`?clave=${c}&accion=email&tipo=recordatorio`, 'Recordatorio del día antes, con el botón del club', '')}
+    ${l(`?clave=${c}&accion=email&tipo=resena`, 'Email de reseña, con el botón del club', '')}
+  </section>
+  <section class="card">
+    <h2>3 · Vuestro panel</h2>
+    ${l(`/api/asistentes?clave=${c}&taller=club`, 'Panel Club Karama (real)', 'Desde el lanzamiento: al principio estará vacío')}
+    ${l(`/api/asistentes?clave=${c}&taller=club&simular=1`, 'Panel Club Karama simulado', 'Como si el club existiera desde la primera venta, con las clientas reales. Botones desactivados')}
+    ${l(`/api/asistentes?clave=${c}&simular=1`, 'Lista de asistentes simulada', 'Para ver el aviso «🎁 Tiene vela pendiente»')}
+  </section>
+  <section class="card">
+    <h2>4 · Clientas reales (simulación)</h2>
+    <p class="frase" style="margin:0 0 10px">Su página como si todo su historial contara. Solo para comprobar que las cifras cuadran.</p>
+    ${reales || '<p class="vacio">Todavía no hay compras.</p>'}
+  </section>
+</main>`);
+}
+
 // ---------------------------------------------------------------------------
 // Herramientas internas
 // ---------------------------------------------------------------------------
@@ -241,9 +297,36 @@ const LOTE = 20; // emails de lanzamiento por cada vez que se abre el enlace (l�
 async function herramientas(q, res) {
   const accion = q.accion;
 
+  if (accion === 'pruebas') return html(res, await paginaPruebas(q));
+
+  if (q.demo != null) return html(res, paginaSocia(club.sociaDemo(q.demo), true));
+
   if (q.ver) {
-    const s = await club.clubDe(q.ver, true);
-    return html(res, paginaSocia(s, true));
+    const s = await club.clubDe(q.ver, true, { simular: !!q.simular });
+    return html(res, paginaSocia(s, true, !!q.simular));
+  }
+
+  if (accion === 'email') {
+    const s = club.sociaDemo(q.entradas);
+    const tipo = String(q.tipo || '');
+    let cuerpo = '';
+    if (tipo === 'confirmacion') {
+      cuerpo = require('./webhook').bookingThanksHtml({ dateDescription: 'Sábado 12 de diciembre, 10:30 a 13:30 (Especial Navidad) · Unibertsitate Etorbidea, 8, Bilbao', quantity: 1, taller: 'velas', bloqueClub: club.bloqueProgreso(s) });
+    } else if (tipo === 'premio') {
+      const p = s.nuevos[0] || { ...club.HITOS[0], hito: 5, taller: false };
+      cuerpo = club.emailPremio(s, { hito: p.hito || p.n, premio: p.premio, corto: p.corto, icono: p.icono, taller: !!p.taller }, p.taller ? 'KARAMA-DEMO7Q' : '', p.taller ? new Date(Date.now() + 180 * 86400000).toISOString().slice(0, 10) : '');
+    } else if (tipo === 'lanzamiento') {
+      cuerpo = club.emailLanzamiento({ ...club.sociaDemo(0), email: 'laura@ejemplo.com' });
+    } else if (tipo === 'codigo') {
+      cuerpo = club.emailCodigo('482915');
+    } else if (tipo === 'recordatorio') {
+      const { TALLERES } = require('./_plazas');
+      const clave = Object.keys(TALLERES).find((k) => Date.parse(TALLERES[k].inicio) > Date.now()) || Object.keys(TALLERES).pop();
+      cuerpo = require('./recordatorio').emailHtml({ nombre: 'Laura', clave, plazas: 1, para: club.PRUEBA_EMAILS[0] });
+    } else if (tipo === 'resena') {
+      cuerpo = require('./resenas').emailHtml(club.PRUEBA_EMAILS[0]);
+    } else return res.status(400).send('Tipo de email no reconocido');
+    return html(res, cuerpo);
   }
 
   if (accion === 'premio') {

@@ -311,3 +311,6 @@ module.exports = async (req, res) => {
     return res.status(500).json({ error: err.message });
   }
 };
+
+// Para la página de pruebas del Club Karama (no envía nada).
+module.exports.emailHtml = emailHtml;

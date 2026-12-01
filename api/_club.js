@@ -158,9 +158,10 @@ async function leerRegistros(forzar) {
 // 2) CALCULAR EL CLUB DE CADA CLIENTA
 // ---------------------------------------------------------------------------
 
-function calcularSocia(email, todos, ahora = Date.now()) {
+// desdeMs = 0 → SIMULACIÓN: cuenta todo el historial (solo para pruebas internas).
+function calcularSocia(email, todos, ahora = Date.now(), desdeMs = DESDE_MS) {
   todos = todos.slice().sort((a, b) => a.creado - b.creado);
-  const regs = todos.filter((r) => r.creado * 1000 >= DESDE_MS); // solo desde el lanzamiento
+  const regs = todos.filter((r) => r.creado * 1000 >= desdeMs); // solo desde el lanzamiento
   let vuelta = 1;
   let cuenta = 0;
   let ultima = null;
@@ -324,18 +325,19 @@ function estadoPremios(socia, cliente, codigos) {
 }
 
 // Todo el club, para el panel de Rosario.
-async function clubCompleto(forzar) {
+async function clubCompleto(forzar, opts = {}) {
+  const desde = opts.simular ? 0 : DESDE_MS;
   const [registros, clientes, codigos] = await Promise.all([leerRegistros(forzar), todosLosClientes(), codigosClub().catch(() => new Map())]);
   const socias = [];
   for (const [email, regs] of agrupar(registros)) {
-    const s = calcularSocia(email, regs);
-    s.premios = estadoPremios(s, clientes.get(email), codigos);
+    const s = calcularSocia(email, regs, Date.now(), desde);
+    s.premios = estadoPremios(s, opts.simular ? null : clientes.get(email), codigos);
     s.baja = !!(clientes.get(email) && clientes.get(email).metadata.club_baja);
     s.lanzamiento = (clientes.get(email) && clientes.get(email).metadata.club_lanzamiento) || '';
     socias.push(s);
   }
   // Clientas con un premio guardado pero sin compras que cuenten (todo reembolsado).
-  for (const [email, c] of clientes) {
+  for (const [email, c] of opts.simular ? [] : clientes) {
     if (socias.some((s) => s.email === email)) continue;
     const s = calcularSocia(email, []);
     s.premios = estadoPremios(s, c, codigos);
@@ -345,12 +347,12 @@ async function clubCompleto(forzar) {
 }
 
 // El club de UNA clienta (página «Mi Club Karama» y emails).
-async function clubDe(email, forzar) {
+async function clubDe(email, forzar, opts = {}) {
   email = normEmail(email);
   const registros = await leerRegistros(forzar);
   const regs = registros.filter((r) => r.email === email);
-  const s = calcularSocia(email, regs);
-  const cliente = await clienteDe(email, false);
+  const s = calcularSocia(email, regs, Date.now(), opts.simular ? 0 : DESDE_MS);
+  const cliente = opts.simular ? null : await clienteDe(email, false);
   let codigos = new Map();
   if (s.premios.some((p) => p.taller)) codigos = await codigosClub().catch(() => new Map());
   s.premios = estadoPremios(s, cliente, codigos);
@@ -642,7 +644,33 @@ function asuntoLanzamiento() {
   return '🕯️ Estrenamos el Club Karama: tus próximas entradas tienen premio';
 }
 
+// Clienta INVENTADA con n entradas, para ver cómo queda cada situación (no toca Stripe).
+function sociaDemo(n) {
+  n = Math.max(0, Math.min(40, parseInt(n, 10) || 0));
+  const ahora = Math.floor(Date.now() / 1000);
+  const regs = [];
+  let quedan = n;
+  let i = 0;
+  while (quedan > 0) {
+    const q = Math.min(quedan, i % 3 === 1 ? 2 : 1);
+    regs.push({ id: 'demo_' + i, email: 'laura@ejemplo.com', nombre: 'Laura Prueba', creado: ahora - (n - i) * 12 * 86400, entradas: q,
+      concepto: i % 4 === 3 ? 'Taller de recipientes · Sábado 23 de enero' : 'Taller de velas · Sábado 12 de diciembre' });
+    quedan -= q; i += 1;
+  }
+  const s = calcularSocia('laura@ejemplo.com', regs, Date.now(), 0);
+  const ultimo = s.premios[s.premios.length - 1];
+  s.premios = s.premios.map((p) => ({ ...p,
+    estado: p === ultimo ? 'pendiente' : (p.taller ? 'canjeado' : 'entregado'),
+    entregado: new Date((p.fecha + 14 * 86400) * 1000).toISOString().slice(0, 10),
+    codigo: p.taller ? 'KARAMA-DEMO7Q' : '', caducaCodigo: p.taller ? new Date(Date.now() + 180 * 86400000).toISOString().slice(0, 10) : '', avisado: '' }));
+  s.nombre = 'Laura Prueba'; s.primerNombre = 'Laura';
+  s.nuevos = ultimo && ultimo.hito === (n % CICLO || CICLO) && n > 0 ? [ultimo] : [];
+  s.demo = true;
+  return s;
+}
+
 module.exports = {
+  sociaDemo, emailCodigo,
   CLUB_ACTIVO, CLUB_DESDE, DESDE_MS, PRUEBA_EMAILS, CLUB_URL, WEB_URL, HITOS, CICLO, CADUCA_MESES, CODIGO_MESES, LOGO_URL,
   normEmail, esPrueba, activoPara, esc, fechaEs, nombreBonito, esperar, hoyISO,
   registroDeSesion, leerRegistros, calcularSocia, agrupar, clubCompleto, clubDe,
