@@ -434,7 +434,7 @@ async function pedirCodigo(email) {
   const reto = firmar({ t: 'r', e: email, x: Date.now() + RETO_MIN * 60000, n: crypto.randomBytes(6).toString('hex') });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { reto };
   const registros = await leerRegistros(false);
-  if (!registros.some((r) => r.email === email)) return { reto };
+  if (!esPrueba(email) && !registros.some((r) => r.email === email)) return { reto }; // los emails de prueba siempre reciben código
   const c = await clienteDe(email, true);
   const ultimo = parseInt(c.metadata.club_ultimo_codigo || '0', 10);
   if (Date.now() - ultimo < ESPERA_REENVIO_S * 1000) return { reto: null, espera: true };
