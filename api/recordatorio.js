@@ -26,6 +26,7 @@
 //        → te manda el correo de ejemplo solo a ti (no marca nada)
 
 const { stripe, TALLERES, analizarSesion, DIAS_ATRAS } = require('./_plazas');
+const club = require('./_club'); // botón «Ver mi Club Karama»
 
 // ⬇⬇⬇ CAMBIAR A true CUANDO ROSARIO DÉ EL OK ⬇⬇⬇
 const ACTIVO = true;
@@ -94,7 +95,7 @@ function datosTaller(clave) {
   };
 }
 
-function emailHtml({ nombre, clave, plazas }) {
+function emailHtml({ nombre, clave, plazas, para }) {
   const d = datosTaller(clave);
   const saludo = nombre ? `¡Hola, ${esc(nombre)}! 🤍` : '¡Hola! 🤍';
   const p = `margin:0 0 16px; font-family:Arial,sans-serif; font-size:15.5px; line-height:1.65; color:${INK};`;
@@ -187,6 +188,8 @@ function emailHtml({ nombre, clave, plazas }) {
     <p class="text-ink" style="${p}">Escríbeme o llámame al <a href="tel:${TELEFONO_LINK}" style="color:${INK}; font-weight:bold; text-decoration:underline;">${TELEFONO_VISIBLE}</a> (o por <a href="${WHATSAPP_LINK}" target="_blank" style="color:${INK}; font-weight:bold; text-decoration:underline;">WhatsApp</a>) y lo vemos juntas.</p>
   </td></tr>
 
+  ${club.filaBotonClub(para)}
+
   <tr><td class="bg-white pad" bgcolor="${WHITE}" style="background:${WHITE}; padding:8px 32px 6px;">
     <p class="text-ink" style="${p}">Nosotras ya estamos preparando todo con mucho cariño. ¡Qué ganas de verte mañana! 🕯️🤍</p>
     <p class="text-ink" style="margin:0 0 8px; font-family:Arial,sans-serif; font-size:15.5px; line-height:1.6; color:${INK};">Un abrazo,<br><span style="font-family:Georgia,'Times New Roman',serif; font-style:italic; font-size:19px;">Rosario</span><br><span style="font-size:13.5px; color:${INK_SOFT};">Karama Candle</span></p>
@@ -206,7 +209,7 @@ async function enviar(to, datos, asunto) {
   const resp = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: RESEND_FROM, to, reply_to: REPLY_TO, subject: asunto || ASUNTO, html: emailHtml(datos) }),
+    body: JSON.stringify({ from: RESEND_FROM, to, reply_to: REPLY_TO, subject: asunto || ASUNTO, html: emailHtml({ ...datos, para: to }) }),
   });
   if (!resp.ok) throw new Error(`Resend ${resp.status}: ${await resp.text()}`);
 }

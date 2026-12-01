@@ -15,6 +15,7 @@
 const Stripe = require('stripe');
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 const { TALLERES, claveDeSesion, codigoDescuento, getDisponibilidad } = require('./_plazas');
+const club = require('./_club'); // Club Karama (recompensas)
 
 // A quién se avisa cuando una fecha se agota. Se puede cambiar con la
 // variable de entorno NOTIFY_EMAIL en Vercel (varios separados por coma).
@@ -247,7 +248,7 @@ async function sendGiftEmail(toEmail, codes, expiresAt, taller) {
   await sendEmail(toEmail, 'Tu bono regalo — Karama Candle', html);
 }
 
-async function sendBookingThanksEmail(toEmail, { dateDescription, quantity, taller }) {
+async function sendBookingThanksEmail(toEmail, { dateDescription, quantity, taller, bloqueClub }) {
   const nombreTaller = taller === 'recipientes' ? 'el taller de recipientes' : 'el taller de velas';
   const plazasText = quantity > 1 ? `${quantity} plazas` : '1 plaza';
 
@@ -266,6 +267,7 @@ async function sendBookingThanksEmail(toEmail, { dateDescription, quantity, tall
         </td>
       </tr>
     </table>
+    ${bloqueClub || ''}
     <p class="text-ink-soft" style="margin:0 0 22px; font-size:14.5px; line-height:1.55; color:${COLOR_INK_SOFT};">
       Te esperamos en Unibertsitate Etorbidea, 8, Bilbao. Si necesitas cambiar algo de tu reserva, escríbenos a
       <strong>karamacandle@gmail.com</strong> y te ayudamos encantadas.
@@ -365,19 +367,38 @@ module.exports = async (req, res) => {
         // cobrado bien. Si algo falla aquí, hay que mirarlo a mano
         // (los logs de Vercel dicen el motivo).
       }
+      // Club Karama: el bono regalo suma entradas a quien lo paga.
+      try {
+        if (session.amount_total > 0) await club.avisarPremios(await club.trasCompra(session));
+      } catch (err) {
+        console.error('Club Karama: error tras la compra del bono:', err);
+      }
     } else if (metadata.type === 'booking') {
+      // Club Karama: cuántas entradas lleva tras esta compra (solo si el club está activo para este email).
+      let socia = null;
+      try {
+        socia = await club.trasCompra(session);
+      } catch (err) {
+        console.error('Club Karama: error calculando el progreso:', err);
+      }
       try {
         if (buyerEmail) {
           await sendBookingThanksEmail(buyerEmail, {
             dateDescription: metadata.date_description,
             quantity: parseInt(metadata.quantity, 10) || 1,
             taller: metadata.taller,
+            bloqueClub: session.amount_total > 0 ? club.bloqueProgreso(socia) : '',
           });
         } else {
           console.error('No se encontró el email del comprador para mandar el email de agradecimiento.');
         }
       } catch (err) {
         console.error('Error enviando el email de agradecimiento de la reserva:', err);
+      }
+      try {
+        await club.avisarPremios(socia); // email «¡Has conseguido tu vela!» (nunca dos veces)
+      } catch (err) {
+        console.error('Club Karama: error avisando de premios:', err);
       }
       try {
         await avisarSiAgotado(session);

@@ -22,6 +22,7 @@
 //  /api/resenas?clave=karama2026&prueba=tu@email.com → te manda el correo solo a ti (no marca nada)
 
 const { stripe, TALLERES, analizarSesion, DIAS_ATRAS } = require('./_plazas');
+const club = require('./_club'); // botón «Ver mi Club Karama»
 
 // ⬇⬇⬇ PEGA AQUÍ EL ENLACE DE RESEÑAS DE GOOGLE (el g.page/r/... de Rosario) ⬇⬇⬇
 const GOOGLE_REVIEW_URL = 'https://g.page/r/CQreN5Jr-xcdEAE/review';
@@ -52,7 +53,7 @@ const enlaceListo = () => /^https?:\/\//.test(GOOGLE_REVIEW_URL);
 const finDe = (t) => Date.parse(t.fin || t.inicio) + (t.fin ? 0 : DURACION_HORAS * 3600 * 1000);
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function emailHtml() {
+function emailHtml(para) {
   const url = enlaceListo() ? GOOGLE_REVIEW_URL : '#';
   const p = `margin:0 0 16px; font-family:Arial,sans-serif; font-size:15.5px; line-height:1.65; color:${INK};`;
   return `<!DOCTYPE html>
@@ -84,6 +85,7 @@ function emailHtml() {
       </td></tr></table>
     <p class="text-ink" style="margin:0 0 8px; font-family:Arial,sans-serif; font-size:15.5px; line-height:1.6; color:${INK};">Un abrazo enorme,<br><span style="font-family:Georgia,'Times New Roman',serif; font-style:italic; font-size:19px;">Rosario</span></p>
   </td></tr>
+  ${club.filaBotonClub(para)}
   <tr><td class="bg-white" bgcolor="${WHITE}" style="background:${WHITE}; padding:22px 32px 30px; text-align:center; border-radius:0 0 16px 16px;">
     <p style="margin:0; font-family:Arial,sans-serif; font-size:12.5px; color:${INK_SOFT}; opacity:0.75;">Karama Candle · Unibertsitate Etorbidea, 8, Bilbao</p>
   </td></tr>
@@ -97,7 +99,7 @@ async function enviar(to, asunto) {
   const resp = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: RESEND_FROM, to, subject: asunto || ASUNTO, html: emailHtml() }),
+    body: JSON.stringify({ from: RESEND_FROM, to, subject: asunto || ASUNTO, html: emailHtml(to) }),
   });
   if (!resp.ok) throw new Error(`Resend ${resp.status}: ${await resp.text()}`);
 }
