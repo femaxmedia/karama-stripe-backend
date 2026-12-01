@@ -1,10 +1,19 @@
 // api/plazas.js
 // URL pública que leen las landings para saber cuántas plazas quedan:
 // https://karama-stripe-backend.vercel.app/api/plazas
-// Solo devuelve si cada fecha está agotada y cuántas quedan (no muestra
-// datos de clientes ni importes).
+// Solo devuelve si cada fecha está agotada, cuántas quedan y su horario
+// (no muestra datos de clientes ni importes).
 
-const { getDisponibilidad } = require('./_plazas');
+const { getDisponibilidad, TALLERES } = require('./_plazas');
+
+// "Sábado 26 de septiembre, 17:00 a 20:00 · …" → "17:00–20:00" (si no, la hora de inicio).
+function horarioDe(k) {
+  const t = TALLERES[k] || {};
+  const m = String(t.descripcion || '').match(/(\d{1,2}:\d{2})\s*a\s*(\d{1,2}:\d{2})/);
+  if (m) return `${m[1]}–${m[2]}`;
+  const i = String(t.inicio || '').match(/T(\d{2}:\d{2})/);
+  return i ? i[1] : '';
+}
 
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -17,7 +26,7 @@ module.exports = async (req, res) => {
     const disp = await getDisponibilidad();
     const fechas = {};
     for (const k of Object.keys(disp)) {
-      fechas[k] = { quedan: disp[k].quedan, agotado: disp[k].agotado, ultimas: disp[k].ultimas };
+      fechas[k] = { quedan: disp[k].quedan, agotado: disp[k].agotado, ultimas: disp[k].ultimas, horario: horarioDe(k) };
     }
     // Vercel guarda la respuesta 15 segundos para no consultar Stripe en cada visita.
     res.setHeader('Cache-Control', 's-maxage=15, stale-while-revalidate=60');
