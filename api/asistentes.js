@@ -128,6 +128,7 @@ async function panelClub(q, res) {
 </header>
 <main class="wrap">
   <nav class="tabs">${pestanas(q.clave, 'club')}</nav>
+  <p class="ayuda">Cuentan las entradas compradas desde el ${club.fechaEs(club.DESDE_MS)}.</p>
   ${club.CLUB_ACTIVO ? '' : '<p class="ayuda" style="background:#fff;border:1px dashed var(--blush-deep);border-radius:12px;padding:10px">El club aún no está activado: las clientas no reciben ningún email del club todavía.</p>'}
   <section class="club-res" style="margin-top:14px">
     <div><b>${conEntradas}</b><span>clientas sumando</span></div>

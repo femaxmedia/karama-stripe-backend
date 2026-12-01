@@ -3,12 +3,13 @@
 Rama: `club-karama`. Todo va dentro de este backend (Vercel + Stripe + Resend): sin base de datos aparte ni servicios de pago.
 
 ## Reglas
+- **Solo cuentan las compras desde el lanzamiento** (`CLUB_DESDE` en `api/_club.js`, ahora 2026-12-01; se pone el día real al activar). Todas las clientas empiezan en 0. Las compras anteriores solo sirven para saber quién es clienta (email de lanzamiento y acceso a su página).
 - Se cuenta por email (en minúsculas). Cuentan las entradas pagadas: velas y recipientes por igual, y los bonos regalo para quien los paga.
 - No cuentan: reservas a 0 € (con bono regalo o con el taller gratis del club), reembolsos (restan), aplazadas sin fecha nueva ni pruebas.
 - 5 entradas → una vela · 10 → una vela de recipiente · 15 → un taller gratis (código KARAMA-… de 1 plaza de velas, válido 6 meses).
 - Al llegar a 15 el contador vuelve a 0.
 - Caducidad: si pasan 12 meses sin comprar, el contador vuelve a 0 (los premios conseguidos se mantienen).
-- Todo se configura arriba de `api/_club.js` (`HITOS`, `CADUCA_MESES`, `CODIGO_MESES`).
+- Todo se configura arriba de `api/_club.js` (`CLUB_DESDE`, `HITOS`, `CADUCA_MESES`, `CODIGO_MESES`).
 
 ## Dónde se guarda
 En Stripe, en un Cliente por email con `metadata.club_karama = 1`:
@@ -42,7 +43,7 @@ Funciones de Vercel: pasan de 8 a 9 (límite del plan gratuito: 12).
 ## Activar
 1. Probar en la versión de prueba de Vercel (rama `club-karama`).
 2. Unir la rama a `main` → se publica.
-3. Cambiar `CLUB_ACTIVO` a `true` y publicar.
+3. Poner `CLUB_DESDE` al día del lanzamiento, cambiar `CLUB_ACTIVO` a `true` y publicar.
 4. Lanzamiento (enlace de arriba).
 5. Opcional: subdominio `club.karamacandle.com` → en Vercel, Settings → Domains, añadirlo; en IONOS, un registro CNAME `club` → `cname.vercel-dns.com`; en Vercel, variable `CLUB_URL = https://club.karamacandle.com`.
 

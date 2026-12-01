@@ -128,7 +128,7 @@ function paginaSocia(s, admin) {
   }).join('') || `<p class="vacio">Aún no tienes regalos. ¡El primero llega con tu entrada número 5!</p>`;
 
   const historial = s.historial.map((h) => `<div class="hist"><div>${e(h.concepto)}<span>Comprado el ${fecha(h.fecha)}</span></div><b>${h.entradas} entrada${h.entradas > 1 ? 's' : ''}</b></div>`).join('')
-    || '<p class="vacio">Todavía no hay compras con este email.</p>';
+    || `<p class="vacio">Aún no hay entradas desde que empezó el club (${club.fechaEs(club.DESDE_MS)}). ¡Tu próxima reserva ya cuenta!</p>`;
 
   const frase = club.fraseProgreso(s);
   const caduca = s.caduca ? `Tus entradas se mantienen mientras vengas al menos una vez al año: tienes hasta el <b>${club.fechaEs(s.caduca)}</b> para tu próxima reserva.` : '';
@@ -162,7 +162,7 @@ ${admin ? `<div class="admin">Vista de administración · ${e(s.email)}</div>` :
   </section>
   <section class="card">
     <h2>Cómo funciona</h2>
-    <p class="frase" style="margin-top:0">Cada entrada que compras suma, también las que compras para otras personas y los bonos regalo que regalas. Las entradas reservadas con un bono o con tu taller gratis no suman, para no contar dos veces. Al llegar a 15 el contador vuelve a empezar.</p>
+    <p class="frase" style="margin-top:0">Desde el ${club.fechaEs(club.DESDE_MS)}, cada entrada que compras suma, también las que compras para otras personas y los bonos regalo que regalas. Las entradas reservadas con un bono o con tu taller gratis no suman, para no contar dos veces. Al llegar a 15 el contador vuelve a empezar.</p>
   </section>
   <div style="margin-top:18px"><a class="btn" href="${club.WEB_URL}">${hayCodigoPendiente ? 'Reservar mi taller gratis' : 'Reservar mi próximo taller'}</a></div>
   <p class="pie">¿Algo no cuadra? Escríbenos a <a href="mailto:karamacandle@gmail.com">karamacandle@gmail.com</a><br>${admin ? '' : '<a href="?accion=salir">Salir</a>'}</p>
@@ -256,7 +256,7 @@ async function herramientas(q, res) {
   }
 
   if (accion === 'lanzamiento') {
-    const socias = (await club.clubCompleto(true)).filter((s) => s.total > 0 && !s.baja);
+    const socias = (await club.clubCompleto(true)).filter((s) => s.clienta && !s.baja);
 
     if (q.prueba) {
       if (!club.esPrueba(q.prueba)) return res.status(400).json({ error: 'Las pruebas solo se mandan a: ' + club.PRUEBA_EMAILS.join(', ') });

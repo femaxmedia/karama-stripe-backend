@@ -13,6 +13,9 @@
 //  - Al llegar a 15 el contador vuelve a 0 y empieza otra vuelta.
 //  - Caducidad: si pasan 12 meses sin comprar, el contador vuelve a 0 (los premios
 //    ya conseguidos no se pierden).
+//  - Solo cuentan las compras DESDE EL LANZAMIENTO (CLUB_DESDE). Las anteriores no suman:
+//    todas las clientas empiezan en 0. (Sí se usan para saber quién es clienta: email
+//    de lanzamiento y acceso a «Mi Club Karama».)
 //
 // Dónde se guarda lo que Stripe no sabe (sin base de datos aparte, gratis):
 //  en un Cliente de Stripe por email, marcado con metadata club_karama = 1.
@@ -28,6 +31,11 @@ const { stripe, TALLERES, analizarSesion } = require('./_plazas');
 // ⬇⬇⬇ CAMBIAR A true CUANDO MILI DÉ EL OK ⬇⬇⬇
 const CLUB_ACTIVO = false;
 // ⬆⬆⬆ ----------------------------------- ⬆⬆⬆
+
+// ⬇⬇⬇ DÍA DEL LANZAMIENTO: solo cuentan las compras desde este día (hora de Madrid) ⬇⬇⬇
+const CLUB_DESDE = process.env.CLUB_DESDE || '2026-12-01';
+// ⬆⬆⬆ ------------------------------------------------------------------------------ ⬆⬆⬆
+const DESDE_MS = Date.parse(CLUB_DESDE + 'T00:00:00+01:00');
 
 const PRUEBA_EMAILS = ['hola@milicorbo.com', 'alejandro.femaxmedia@gmail.com'];
 
@@ -150,8 +158,9 @@ async function leerRegistros(forzar) {
 // 2) CALCULAR EL CLUB DE CADA CLIENTA
 // ---------------------------------------------------------------------------
 
-function calcularSocia(email, regs, ahora = Date.now()) {
-  regs = regs.slice().sort((a, b) => a.creado - b.creado);
+function calcularSocia(email, todos, ahora = Date.now()) {
+  todos = todos.slice().sort((a, b) => a.creado - b.creado);
+  const regs = todos.filter((r) => r.creado * 1000 >= DESDE_MS); // solo desde el lanzamiento
   let vuelta = 1;
   let cuenta = 0;
   let ultima = null;
@@ -169,8 +178,8 @@ function calcularSocia(email, regs, ahora = Date.now()) {
       if (cuenta >= CICLO) { vuelta += 1; cuenta = 0; }
     }
     ultima = t;
-    if (r.nombre) nombre = r.nombre;
   }
+  todos.forEach((r) => { if (r.nombre) nombre = r.nombre; });
   const caducado = !!ultima && ahora - ultima > CADUCA_MS && cuenta > 0;
   const actual = caducado ? 0 : cuenta;
   const siguiente = HITOS.find((h) => h.n > actual) || HITOS[0];
@@ -180,7 +189,8 @@ function calcularSocia(email, regs, ahora = Date.now()) {
     email,
     nombre: nombreBonito(nombre, email),
     primerNombre: primerNombre(nombre),
-    total,            // entradas desde siempre
+    clienta: todos.length > 0, // ha comprado alguna vez (aunque sea antes del club)
+    total,            // entradas desde el lanzamiento
     cuenta: actual,   // entradas de la vuelta actual
     vuelta,
     vueltas,          // vueltas completas (talleres gratis conseguidos)
@@ -611,37 +621,29 @@ function emailPremio(s, p, codigo, caduca) {
 
 function emailLanzamiento(s) {
   const hola = s.primerNombre ? `¡Hola, ${esc(s.primerNombre)}! 🤍` : '¡Hola! 🤍';
-  const pendientes = s.premios.filter((p) => p.estado === 'pendiente');
-  const regalo = pendientes.find((p) => !p.taller);
-  const taller = pendientes.find((p) => p.taller);
-  let destacado = fraseProgreso(s);
-  if (taller) destacado = '¡Ya has llegado a las 15 entradas y tienes <strong>un taller gratis</strong>! Te mandamos tu código en otro correo.';
-  else if (regalo) destacado = `¡Ya tienes <strong>${regalo.premio.toLowerCase()}</strong> esperándote! Te la damos en tu próximo taller. ${fraseProgreso(s)}`;
+  const ya = s.cuenta > 0 ? ` ¡Y ya llevas <strong>${s.cuenta} entrada${s.cuenta === 1 ? '' : 's'}</strong>! ${fraseProgreso(s)}` : '';
   const cuerpo = `
     <p class="text-ink" style="${P}">${hola}</p>
-    <p class="text-ink" style="${P}">Estrenamos el <strong>Club Karama</strong>, nuestra forma de darte las gracias por venir a nuestros talleres: cada entrada que compras suma y, al llegar a ciertos números, te regalamos algo.</p>
+    <p class="text-ink" style="${P}">Estrenamos el <strong>Club Karama</strong>, nuestra forma de darte las gracias por venir a nuestros talleres: a partir de ahora, <strong>cada entrada que compres suma</strong> y, al llegar a ciertos números, te regalamos algo.</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;">
       <tr><td class="bg-blush" bgcolor="${BLUSH_SOFT}" style="background:${BLUSH_SOFT}; border-radius:14px; padding:16px 20px;">
         <p class="text-ink" style="margin:0 0 6px; font-family:Arial,sans-serif; font-size:15px; line-height:1.9; color:${INK};">🕯️ <strong>5 entradas</strong> → una vela<br>🫙 <strong>10 entradas</strong> → una vela de recipiente<br>✨ <strong>15 entradas</strong> → un taller gratis</p>
       </td></tr></table>
-    <p class="text-ink" style="${P}">Y lo mejor: <strong>ya cuentan todas tus entradas desde el principio</strong>. ${destacado}</p>
-    ${barraEmail(s.cuenta)}
-    <div style="height:18px;"></div>
+    <p class="text-ink" style="${P}">Cuentan también las entradas que compras para otras personas y los bonos regalo que regalas.${ya}</p>
     <p class="text-ink" style="${P}">En tu página del club puedes ver cuántas llevas, tus regalos y tu historial. Entras solo con tu email, sin contraseñas.</p>
     ${boton('VER MI CLUB KARAMA →', CLUB_URL)}
+    ${boton('RESERVAR MI PRÓXIMO TALLER →', WEB_URL)}
     ${firma}`;
   const pie = `<p style="margin:10px 0 0; font-family:Arial,sans-serif; font-size:11.5px; color:${INK_SOFT}; opacity:0.7;">Te escribimos porque has hecho un taller con nosotras. <a href="${enlaceBaja(s.email)}" style="color:${INK_SOFT};">No quiero recibir más correos del club</a>.</p>`;
-  return envoltorio(cuerpo, 'Tus entradas ya suman: estrenamos el Club Karama', pie);
+  return envoltorio(cuerpo, 'A partir de ahora, cada entrada que compres tiene premio', pie);
 }
 
-function asuntoLanzamiento(s) {
-  if (s.premios.some((p) => p.estado === 'pendiente' && !p.taller)) return '🎁 ¡Tienes un regalo esperándote en Karama!';
-  if (s.cuenta > 0) return `🕯️ Ya llevas ${s.cuenta} entrada${s.cuenta === 1 ? '' : 's'} en el Club Karama`;
-  return '🕯️ Estrenamos el Club Karama';
+function asuntoLanzamiento() {
+  return '🕯️ Estrenamos el Club Karama: tus próximas entradas tienen premio';
 }
 
 module.exports = {
-  CLUB_ACTIVO, PRUEBA_EMAILS, CLUB_URL, WEB_URL, HITOS, CICLO, CADUCA_MESES, CODIGO_MESES, LOGO_URL,
+  CLUB_ACTIVO, CLUB_DESDE, DESDE_MS, PRUEBA_EMAILS, CLUB_URL, WEB_URL, HITOS, CICLO, CADUCA_MESES, CODIGO_MESES, LOGO_URL,
   normEmail, esPrueba, activoPara, esc, fechaEs, nombreBonito, esperar, hoyISO,
   registroDeSesion, leerRegistros, calcularSocia, agrupar, clubCompleto, clubDe,
   clienteDe, guardar, guardarPremio, asegurarCodigo, trasCompra, avisarPremios,
