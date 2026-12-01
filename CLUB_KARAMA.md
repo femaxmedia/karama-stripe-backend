@@ -30,7 +30,7 @@ Las entradas no se guardan: se calculan siempre en directo desde los pedidos de 
 Funciones de Vercel: pasan de 8 a 9 (límite del plan gratuito: 12).
 
 ## Femax OS
-El panel del club para el equipo está en **Femax OS → Club Karama** (`js/club.js` del repo femax-os). Lee `/api/club?accion=datos` y marca entregas con `POST /api/club?accion=entregar`, siempre a través de la Edge Function `portal-datos` de Supabase (acciones `club` y `club-entregar`, solo equipo, con el secreto `KARAMA_PANEL_CLAVE`). En el portal de Rosario (Asistencia) sale «🎁 Tiene vela pendiente» junto a cada clienta. La pestaña Club Karama del panel de asistentes de Vercel queda como copia de respaldo.
+El panel del club está en **Femax OS → Paneles → Karama Candle → pestaña Club Karama** (`vClub` en `cliente.js` del repo femax-os; lo ven el equipo y Rosario/Asier). Lee `/api/club?accion=datos` y marca entregas con `POST /api/club?accion=entregar`, siempre a través de la Edge Function `portal-datos` de Supabase (acciones `club` y `club-entregar`, solo equipo, con el secreto `KARAMA_PANEL_CLAVE`). En el portal de Rosario (Asistencia) sale «🎁 Tiene vela pendiente» junto a cada clienta. La pestaña Club Karama del panel de asistentes de Vercel queda como copia de respaldo.
 
 ## Seguridad mientras se prueba
 `CLUB_ACTIVO = false` en `api/_club.js`: a las clientas no les llega nada del club (la confirmación sale igual que antes). Solo a `PRUEBA_EMAILS` (hola@milicorbo.com, alejandro.femaxmedia@gmail.com).
