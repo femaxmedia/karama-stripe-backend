@@ -130,7 +130,8 @@ async function destinatarios(clavesTodas) {
   const porEmail = {};
   for (const s of sesiones) {
     const m = s.metadata || {};
-    if (m.type === 'gift_voucher') continue;
+    const piMeta = (s.payment_intent && s.payment_intent.metadata) || {};
+    if (m.type === 'gift_voucher' && !m.fecha_nueva && !piMeta.fecha_nueva) continue; // bonos: solo si se han pasado a una fecha
     const f = await analizarSesion(s);
     if (!f.cuenta || !claves.includes(f.clave) || !f.email) continue;
     const key = f.clave + '|' + f.email.toLowerCase();

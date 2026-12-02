@@ -214,6 +214,24 @@ async function analizarSesion(s) {
     out.taller = m.taller || 'velas'; // de qué taller es el bono
     out.venta = s.amount_total > 0 && out.reembolsado * 100 < s.amount_total;
     out.motivo = out.venta ? 'bono regalo pagado' : (s.amount_total > 0 ? 'bono reembolsado' : 'bono a 0 € (prueba)');
+
+    // Bono comprado por error en vez de reservar: en Stripe, en el pago del bono,
+    // se añade el metadato "fecha_nueva" (ej. ene24) y se archivan sus códigos.
+    // Entonces cuenta como reserva de esa fecha (plazas, panel, recordatorio, reseña).
+    const piG = s.payment_intent && typeof s.payment_intent === 'object' ? s.payment_intent : null;
+    const fechaBono = String((piG && piG.metadata && piG.metadata.fecha_nueva) || m.fecha_nueva || '').trim();
+    if (fechaBono && out.venta) {
+      const nueva = TALLERES[fechaBono] ? fechaBono : claveDeTexto(fechaBono);
+      if (nueva) {
+        const qty = out.plazas;
+        const devueltas = out.reembolsado > 0 && qty ? Math.round((out.reembolsado * 100) / (s.amount_total / qty)) : 0;
+        out.clave = nueva;
+        out.plazas = Math.max(0, qty - devueltas);
+        out.cuenta = out.plazas > 0;
+        out.convertido = true;
+        out.motivo = 'bono convertido en reserva (fecha_nueva)';
+      } else console.error('fecha_nueva no reconocida en bono', s.id, fechaBono);
+    }
     return out;
   }
 
