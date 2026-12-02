@@ -92,7 +92,7 @@ const TALLERES = {
   dic06: {
     inicio: '2026-12-06T10:30:00+01:00',
     descripcion: `Domingo 6 de diciembre, 10:30 a 13:30 (Especial Navidad) · ${ADDRESS}`,
-    plazas: 18, extra: 0, cerrada: false,
+    plazas: 18, extra: 0, cerrada: true, // BLOQUEADO a mano: quedan 2 plazas guardadas para una pareja pendiente de confirmar. Para reabrir: cerrada: false
   },
   dic12: {
     inicio: '2026-12-12T10:30:00+01:00',
