@@ -99,4 +99,16 @@ async function enviarCompra(session, nombreProducto) {
   }
 }
 
-module.exports = { datosNavegador, enviarCompra };
+// Página de gracias: después de pagar, Stripe manda a la clienta a <dominio>/gracias
+// (solo en la web nueva, karamacandle.com; las landings antiguas siguen volviendo a su página).
+// La página lee el importe real con /api/pedido y registra la compra en el píxel.
+const GRACIAS_HOSTS = ['karamacandle.com', 'www.karamacandle.com'];
+function urlGracias(returnUrl, tipo) {
+  try {
+    const u = new URL(returnUrl);
+    if (GRACIAS_HOSTS.includes(u.hostname)) return `${u.origin}/gracias?tipo=${tipo}&sid={CHECKOUT_SESSION_ID}`;
+  } catch (e) {}
+  return null;
+}
+
+module.exports = { datosNavegador, enviarCompra, urlGracias };

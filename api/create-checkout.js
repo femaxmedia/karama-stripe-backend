@@ -8,7 +8,7 @@
 // No hace falta crear ningún Producto ni Precio en el Dashboard de Stripe.
 // Las fechas y el aforo se configuran en api/_plazas.js.
 
-const { datosNavegador } = require('./_meta');
+const { datosNavegador, urlGracias } = require('./_meta');
 const Stripe = require('stripe');
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -135,7 +135,7 @@ module.exports = async (req, res) => {
         date_description: taller.descripcion,
         quantity: String(qty),
       },
-      success_url: `${baseUrl}?reserva=confirmada`,
+      success_url: urlGracias(returnUrl, 'reserva') || `${baseUrl}?reserva=confirmada`,
       cancel_url: `${baseUrl}?reserva=cancelada`,
     });
     const comprobarPlazas = getDisponibilidad({ solo: dateKey }).then((d) => d[dateKey].quedan).catch((err) => {
