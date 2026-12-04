@@ -4,7 +4,7 @@
 // aquí: se crea automáticamente en api/webhook.js en cuanto Stripe confirma
 // que el pago se ha completado, y se manda por email a quien lo compró.
 
-const { datosNavegador } = require('./_meta');
+const { datosNavegador, urlGracias } = require('./_meta');
 const Stripe = require('stripe');
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -127,7 +127,7 @@ module.exports = async (req, res) => {
         origen: origenDe(returnUrl),
         ...datosNavegador(req, req.body || {}), // para el evento de compra de Meta (api/_meta.js)
       },
-      success_url: `${baseUrl}?regalo=confirmado`,
+      success_url: urlGracias(returnUrl, 'regalo') || `${baseUrl}?regalo=confirmado`,
       cancel_url: `${baseUrl}?regalo=cancelado`,
     });
 
