@@ -46,7 +46,11 @@ const AVISO_ULTIMAS = 3;
 // Pedidos que NO deben contar aunque parezcan válidos (pruebas, etc.).
 // Pon los 8 últimos caracteres del ID que sale en la página de revisión,
 // por ejemplo: const EXCLUIR = ['xncdrnF5', 'CY4nYGEj'];
-const EXCLUIR = [];
+const EXCLUIR = [
+  '8jFjg4d9', // 4 dic 2026: prueba de Mili de la web nueva (bono de cóctel canjeado el 30 ene)
+];
+// Lo mismo, pero por el código de bono con el que se pagó la reserva (más fácil de copiar sin erratas).
+const EXCLUIR_CODIGOS = ['KARAMA-9QUWEB']; // 4 dic 2026: prueba de Mili
 
 // --- Talleres ---
 // clave        → tiene que coincidir con el value del <option> en las landings.
@@ -314,6 +318,7 @@ async function analizarSesion(s, opts = {}) {
   if (!s.amount_total) {
     out.codigo = await codigoDescuento(s);
     if (!/^KARAMA-/i.test(out.codigo)) { out.motivo = '0 € sin bono regalo (prueba)'; return out; }
+    if (EXCLUIR_CODIGOS.includes(out.codigo.toUpperCase())) { out.motivo = 'excluido a mano'; return out; }
   }
 
   out.cuenta = out.plazas > 0;
