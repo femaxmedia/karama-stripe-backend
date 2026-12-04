@@ -12,6 +12,7 @@
 // → Add endpoint) para que Stripe sepa que tiene que avisar aquí. Instru-
 // cciones completas en INSTRUCCIONES.md.
 
+const { enviarCompra } = require('./_meta');
 const Stripe = require('stripe');
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 const { TALLERES, TIPOS_TALLER, tipoDe, nombreTaller, cuponesBono, claveDeSesion, codigoDescuento, getDisponibilidad } = require('./_plazas');
@@ -329,6 +330,12 @@ module.exports = async (req, res) => {
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object;
     await marcarPagadoEnHoja(session); // solo actúa si es de recipientes
+    // Compra para el píxel de Meta (solo pagos de más de 0 €; ver api/_meta.js).
+    {
+      const md = session.metadata || {};
+      const prod = md.type === 'gift_voucher' ? `Bono regalo · ${nombreTaller(md.taller)}` : nombreTaller(md.taller);
+      await enviarCompra(session, prod);
+    }
     const metadata = session.metadata || {};
     const buyerEmail = session.customer_details && session.customer_details.email;
 
