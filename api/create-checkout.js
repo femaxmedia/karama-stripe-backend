@@ -86,23 +86,9 @@ module.exports = async (req, res) => {
       return res.status(400).json({ error: 'Fecha no válida' });
     }
 
-    // Comprobamos en Stripe cuántas plazas quedan para esa fecha.
-    // Si Stripe no responde, dejamos pasar la reserva para no perder ventas
-    // (queda apuntado en los logs de Vercel).
-    try {
-      const disp = await getDisponibilidad();
-      const quedan = disp[dateKey].quedan;
-      if (quedan <= 0) {
-        return res.status(409).json({ error: 'Esta fecha se ha agotado. Elige otra fecha.', quedan: 0 });
-      }
-      if (qty > quedan) {
-        return res.status(409).json({
-          error: quedan === 1 ? 'Solo queda 1 plaza para esta fecha.' : `Solo quedan ${quedan} plazas para esta fecha.`,
-          quedan,
-        });
-      }
-    } catch (err) {
-      console.error('No se pudo comprobar el aforo, se deja pasar la reserva:', err);
+    // Fecha cerrada o ya pasada: se responde al momento, sin consultar Stripe.
+    if (taller.cerrada || Date.now() >= Date.parse(taller.inicio)) {
+      return res.status(409).json({ error: 'Esta fecha se ha agotado. Elige otra fecha.', quedan: 0 });
     }
 
     // Si la landing manda su propia URL, volvemos ahí tras el pago.
@@ -110,7 +96,10 @@ module.exports = async (req, res) => {
     const isValidUrl = typeof returnUrl === 'string' && /^https?:\/\//.test(returnUrl);
     const baseUrl = isValidUrl ? returnUrl.split('?')[0] : 'https://karamacandle.com';
 
-    const session = await stripe.checkout.sessions.create({
+    // Para que el pago se abra rápido, se crea la sesión de Stripe A LA VEZ que se
+    // comprueban las plazas (modo rápido: solo los pedidos de esta fecha).
+    // Si resulta que no quedan plazas, la sesión se anula y no se usa.
+    const crearSesion = stripe.checkout.sessions.create({
       mode: 'payment',
       payment_method_types: ['card'],
       phone_number_collection: { enabled: true }, // Stripe pide el teléfono al pagar
@@ -147,6 +136,21 @@ module.exports = async (req, res) => {
       success_url: `${baseUrl}?reserva=confirmada`,
       cancel_url: `${baseUrl}?reserva=cancelada`,
     });
+    const comprobarPlazas = getDisponibilidad({ solo: dateKey }).then((d) => d[dateKey].quedan).catch((err) => {
+      // Si Stripe no responde, dejamos pasar la reserva para no perder ventas (queda en los logs de Vercel).
+      console.error('No se pudo comprobar el aforo, se deja pasar la reserva:', err);
+      return null;
+    });
+    const [session, quedan] = await Promise.all([crearSesion, comprobarPlazas]);
+
+    if (quedan !== null && (quedan <= 0 || qty > quedan)) {
+      stripe.checkout.sessions.expire(session.id).catch(() => {});
+      if (quedan <= 0) return res.status(409).json({ error: 'Esta fecha se ha agotado. Elige otra fecha.', quedan: 0 });
+      return res.status(409).json({
+        error: quedan === 1 ? 'Solo queda 1 plaza para esta fecha.' : `Solo quedan ${quedan} plazas para esta fecha.`,
+        quedan,
+      });
+    }
 
     return res.status(200).json({ url: session.url });
   } catch (err) {
