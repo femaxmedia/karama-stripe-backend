@@ -25,7 +25,7 @@
 //  /api/recordatorio?clave=karama2026&prueba=tu@email.com&fecha=ene24&nombre=Virginia&plazas=2
 //        → te manda el correo de ejemplo solo a ti (no marca nada)
 
-const { stripe, TALLERES, analizarSesion, DIAS_ATRAS } = require('./_plazas');
+const { stripe, TALLERES, analizarSesion, DIAS_ATRAS, nombreTaller } = require('./_plazas');
 
 // ⬇⬇⬇ CAMBIAR A true CUANDO ROSARIO DÉ EL OK ⬇⬇⬇
 const ACTIVO = true;
@@ -87,7 +87,7 @@ function datosTaller(clave) {
     duracion = `${String(d).replace('.', ',')} ${d === 1 ? 'hora' : 'horas'}`;
   }
   return {
-    nombreTaller: t.taller === 'recipientes' ? 'Taller de recipientes' : 'Taller de velas',
+    nombreTaller: nombreTaller(t.taller),
     dia,
     horario: fin ? `De ${ini} a ${fin}` : `A las ${ini}`,
     duracion,

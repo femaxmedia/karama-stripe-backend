@@ -16,7 +16,6 @@ const UNIT_AMOUNT = 5000; // 50,00 € en céntimos. Cámbialo aquí si sube el 
 const CURRENCY = 'eur';
 const MAX_QTY = 10; // máximo de plazas que se pueden reservar de una vez
 const PRODUCT_NAME = 'Taller de velas · Karama Candle';
-const PRODUCT_NAMES = { recipientes: 'Taller de recipientes · Karama Candle' };
 const ADDRESS = 'Unibertsitate Etorbidea, 8, Bilbao';
 
 // Aviso de política de cambios/devoluciones. Sale justo antes del botón de
@@ -28,7 +27,7 @@ const NO_REFUNDS_TEXT = 'No se realizan reembolsos por cancelaciones voluntarias
 // Las fechas, el aforo y los cierres manuales ya NO se tocan aquí: están en
 // api/_plazas.js (TALLERES). Este archivo comprueba allí cuántas plazas
 // quedan antes de mandar a nadie a pagar, así nunca se vende de más.
-const { TALLERES, getDisponibilidad } = require('./_plazas');
+const { TALLERES, TIPOS_TALLER, tipoDe, nombreTaller, getDisponibilidad } = require('./_plazas');
 
 // Dominio(s) desde los que se puede llamar a esta función (tu landing).
 // Pon aquí el dominio real donde vive la landing (ej: "https://www.karamacandle.com").
@@ -127,10 +126,10 @@ module.exports = async (req, res) => {
           price_data: {
             currency: CURRENCY,
             product_data: {
-              name: PRODUCT_NAMES[taller.taller] || PRODUCT_NAME,
+              name: `${nombreTaller(taller.taller)} · Karama Candle`,
               description: taller.descripcion,
             },
-            unit_amount: taller.precio || UNIT_AMOUNT,
+            unit_amount: taller.precio || TIPOS_TALLER[tipoDe(taller.taller)].precio || UNIT_AMOUNT,
           },
           quantity: qty,
         },
@@ -140,7 +139,7 @@ module.exports = async (req, res) => {
       metadata: {
         type: 'booking',
         date_key: dateKey,
-        taller: taller.taller || 'velas',
+        taller: tipoDe(taller.taller),
         origen: origenDe(returnUrl),
         date_description: taller.descripcion,
         quantity: String(qty),

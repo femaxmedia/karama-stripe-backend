@@ -4,7 +4,7 @@
 // No muestra nombres, emails ni teléfonos.
 // Abrir: https://karama-stripe-backend.vercel.app/api/revision?clave=karama2026
 
-const { analizarTodo, getDisponibilidad, TALLERES } = require('./_plazas');
+const { analizarTodo, getDisponibilidad, TALLERES, TIPOS_TALLER } = require('./_plazas');
 
 const CLAVE = 'karama2026';
 
@@ -22,7 +22,7 @@ module.exports = async (req, res) => {
     const td = 'style="padding:6px 10px;border-bottom:1px solid #ddd;"';
     const th = 'style="text-align:left;padding:6px 10px;border-bottom:2px solid #2E2622;"';
     // De qué taller es cada fecha / cada pedido.
-    const NOMBRE = { velas: 'Taller de velas', recipientes: 'Taller de recipientes' };
+    const NOMBRE = Object.fromEntries(Object.keys(TIPOS_TALLER).map((t) => [t, TIPOS_TALLER[t].nombre]));
     const tallerDe = (k) => (TALLERES[k] && TALLERES[k].taller) || 'velas';
     const tallerFila = (f) => (f.tipo === 'gift_voucher' ? (f.taller || 'velas') : (f.clave ? tallerDe(f.clave) : '—'));
 

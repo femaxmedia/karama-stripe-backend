@@ -7,8 +7,7 @@
 const Stripe = require('stripe');
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 
-const GIFT_COUPON_ID = process.env.GIFT_COUPON_ID;
-const GIFT_COUPON_ID_RECIPIENTES = process.env.GIFT_COUPON_ID_RECIPIENTES;
+const { tipoDe, cuponesBono } = require('./_plazas'); // cupón de bono de cada taller
 const DESDE = Math.floor(Date.UTC(2026, 7, 1) / 1000); // los bonos empezaron en septiembre de 2026
 
 module.exports = async (req, res) => {
@@ -25,10 +24,10 @@ module.exports = async (req, res) => {
       if ((s.metadata || {}).type === 'gift_voucher' && ['paid', 'no_payment_required'].includes(s.payment_status)) sesiones.push(s);
     }
 
-    // 2) Códigos KARAMA-… de los cupones de bono (velas y recipientes).
+    // 2) Códigos KARAMA-… de los cupones de bono de todos los talleres.
     const codigos = [];
     const vistos = new Set();
-    for (const coupon of [GIFT_COUPON_ID, GIFT_COUPON_ID_RECIPIENTES].filter(Boolean)) {
+    for (const coupon of cuponesBono()) {
       for await (const pc of stripe.promotionCodes.list({ coupon, limit: 100 })) {
         if (/^KARAMA-/i.test(pc.code) && !vistos.has(pc.id)) { vistos.add(pc.id); codigos.push(pc); }
       }
@@ -61,7 +60,7 @@ module.exports = async (req, res) => {
           nombre: c.name || '',
           email: c.email || '',
           telefono: c.phone || '',
-          taller: (s.metadata || {}).taller === 'recipientes' ? 'recipientes' : 'velas',
+          taller: tipoDe((s.metadata || {}).taller),
           cantidad: qty,
           importe: (s.amount_total || 0) / 100,
           codigos: mios.sort((a, b) => a.created - b.created).map(fila),

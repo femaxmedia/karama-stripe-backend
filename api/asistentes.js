@@ -4,7 +4,7 @@
 // Es privado: solo se abre con la clave guardada en Vercel (PANEL_CLAVE).
 // Abrir: https://karama-stripe-backend.vercel.app/api/asistentes?clave=LA_CLAVE
 
-const { analizarTodo, TALLERES } = require('./_plazas');
+const { analizarTodo, TALLERES, TIPOS_TALLER } = require('./_plazas');
 
 const LOGO_URL = 'https://assets.cdn.filesafe.space/cUbw00M3Wh3pEAW7hgrK/media/6aa9178e90b7ca67e9b4e4f0.png';
 
@@ -24,7 +24,7 @@ function etiquetaFecha(k) {
 }
 
 const tallerDe = (k) => TALLERES[k].taller || 'velas';
-const NOMBRE_TALLER = { velas: 'Velas', recipientes: 'Recipientes' };
+const NOMBRE_TALLER = Object.fromEntries(Object.keys(TIPOS_TALLER).map((t) => [t, TIPOS_TALLER[t].nombre.replace('Taller de ', '').replace(/^./, (c) => c.toUpperCase())]));
 
 function etiquetaCorta(k) {
   const m = TALLERES[k].descripcion.match(/^(\S+)\s+(\d+) de (\p{L}+)/u);
