@@ -14,7 +14,7 @@
 
 const Stripe = require('stripe');
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
-const { TALLERES, claveDeSesion, codigoDescuento, getDisponibilidad } = require('./_plazas');
+const { TALLERES, TIPOS_TALLER, tipoDe, nombreTaller, claveDeSesion, codigoDescuento, getDisponibilidad } = require('./_plazas');
 
 // A quién se avisa cuando una fecha se agota. Se puede cambiar con la
 // variable de entorno NOTIFY_EMAIL en Vercel (varios separados por coma).
@@ -46,6 +46,14 @@ const GIFT_COUPON_ID = process.env.GIFT_COUPON_ID; // cupón 100 % del bono de V
 // Cupón 100 % del bono de RECIPIENTES (solo aplicable al producto de recipientes).
 // Si no está configurado, los bonos de recipientes usan el de velas (como antes).
 const GIFT_COUPON_ID_RECIPIENTES = process.env.GIFT_COUPON_ID_RECIPIENTES;
+// Cupón del bono de cada taller (variable de entorno indicada en TIPOS_TALLER).
+// Si falta el de un taller nuevo (cóctel, postre), NO se usa el de velas: se avisa por email.
+function cuponDe(taller) {
+  const t = tipoDe(taller);
+  if (t === 'velas') return GIFT_COUPON_ID;
+  if (t === 'recipientes') return GIFT_COUPON_ID_RECIPIENTES || GIFT_COUPON_ID;
+  return process.env[TIPOS_TALLER[t].cupon] || null;
+}
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const RESEND_FROM = process.env.RESEND_FROM || 'Karama Candle <onboarding@resend.dev>';
 
@@ -207,7 +215,7 @@ async function sendEmail(toEmail, subject, html) {
 }
 
 async function sendGiftEmail(toEmail, codes, expiresAt, taller) {
-  const tallerBono = taller === 'recipientes' ? 'el taller de recipientes' : 'el taller de velas';
+  const tallerBono = 'el ' + nombreTaller(taller).replace(/^Taller/, 'taller');
   const isPlural = codes.length > 1;
   const expiryText = expiresAt ? formatDateEs(expiresAt) : '';
 
@@ -248,13 +256,13 @@ async function sendGiftEmail(toEmail, codes, expiresAt, taller) {
 }
 
 async function sendBookingThanksEmail(toEmail, { dateDescription, quantity, taller }) {
-  const nombreTaller = taller === 'recipientes' ? 'el taller de recipientes' : 'el taller de velas';
+  const nombreDelTaller = 'el ' + nombreTaller(taller).replace(/^Taller/, 'taller');
   const plazasText = quantity > 1 ? `${quantity} plazas` : '1 plaza';
 
   const body = `
     <h1 class="text-ink" style="margin:0 0 14px; font-family:Georgia,serif; font-size:24px; color:${COLOR_INK};">¡Gracias por tu reserva!</h1>
     <p class="text-ink-soft" style="margin:0 0 18px; font-size:15px; line-height:1.55; color:${COLOR_INK_SOFT};">
-      Ya tienes tu plaza confirmada para ${nombreTaller} de Karama Candle. Aquí tienes el resumen de tu reserva:
+      Ya tienes tu plaza confirmada para ${nombreDelTaller} de Karama Candle. Aquí tienes el resumen de tu reserva:
     </p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;">
       <tr>
@@ -335,15 +343,18 @@ module.exports = async (req, res) => {
         const codigoUsado = session.amount_total ? '' : await codigoDescuento(session);
         if (/^KARAMA-/i.test(codigoUsado)) {
           console.error('Bono pagado con otro bono regalo (' + codigoUsado + '): no se generan códigos.', session.id);
-        } else if (!GIFT_COUPON_ID) {
-          console.error('Falta configurar GIFT_COUPON_ID en las variables de entorno.');
+        } else if (!cuponDe(metadata.taller)) {
+          const falta = TIPOS_TALLER[tipoDe(metadata.taller)].cupon;
+          console.error('Falta configurar ' + falta + ' en las variables de entorno. Pedido:', session.id);
+          await sendEmail(NOTIFY_EMAILS, '⚠️ Bono pagado sin código — falta cupón en Vercel',
+            emailWrapper(`<p>Se ha pagado un bono de <b>${nombreTaller(metadata.taller)}</b> (${metadata.quantity || 1} uds, ${buyerEmail || 'sin email'}) pero falta la variable <b>${falta}</b> en Vercel, así que NO se ha generado el código. Hay que crearlo a mano en Stripe y mandárselo.</p><p>Pedido: ${session.id}</p>`, 'Falta cupón de bono'));
         } else {
           const codes = [];
           const expiresAt = giftExpiryDate();
           for (let i = 0; i < qty; i++) {
             const code = generateCode();
             await stripe.promotionCodes.create({
-              coupon: (metadata.taller === 'recipientes' && GIFT_COUPON_ID_RECIPIENTES) || GIFT_COUPON_ID,
+              coupon: cuponDe(metadata.taller),
               code,
               max_redemptions: 1,
               expires_at: Math.floor(expiresAt.getTime() / 1000), // caduca a los 3 meses

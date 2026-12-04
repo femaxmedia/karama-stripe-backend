@@ -18,13 +18,18 @@ const PRODUCT_NAME = 'Abono regalo · Taller de velas Karama Candle';
 const PRODUCT_DESCRIPTION = 'Vale para una plaza en cualquier fecha del taller de velas. Recibirás el código por email para regalarlo.';
 
 // Bonos de otros talleres (la landing manda taller: 'recipientes').
-const BONOS = {
-  recipientes: {
-    unit: 5500, // 55,00 €
-    name: 'Bono regalo · Taller de recipientes Karama Candle',
-    description: 'Vale para una plaza en cualquier fecha del taller de recipientes. Recibirás el código por email para regalarlo.',
-  },
-};
+// Nombre y precio de cada taller: api/_plazas.js (TIPOS_TALLER).
+const { TIPOS_TALLER } = require('./_plazas');
+const BONOS = {};
+for (const t of Object.keys(TIPOS_TALLER)) {
+  if (t === 'velas') continue; // el de velas usa los textos de arriba
+  const n = TIPOS_TALLER[t].nombre; // 'Taller de vela cóctel'
+  BONOS[t] = {
+    unit: TIPOS_TALLER[t].precio,
+    name: `Bono regalo · ${n} Karama Candle`,
+    description: `Vale para una plaza en cualquier fecha del ${n.charAt(0).toLowerCase() + n.slice(1)}. Recibirás el código por email para regalarlo.`,
+  };
+}
 
 // Aviso de política de cambios/devoluciones. Sale justo antes del botón de
 // pagar, en la propia pantalla de Stripe. Para cambiar el texto, solo hay
@@ -75,6 +80,10 @@ module.exports = async (req, res) => {
     const emailOk = typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) ? email.trim().toLowerCase() : undefined;
 
     const bono = BONOS[taller];
+    // Talleres nuevos: solo se vende el bono si su cupón ya está en Vercel.
+    if (bono && TIPOS_TALLER[taller].cupon !== 'GIFT_COUPON_ID_RECIPIENTES' && !process.env[TIPOS_TALLER[taller].cupon]) {
+      return res.status(409).json({ error: 'El bono regalo de este taller estará disponible muy pronto.' });
+    }
     const qty = parseInt(quantity, 10);
 
     if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) {

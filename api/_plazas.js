@@ -21,6 +21,19 @@ const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 const ADDRESS = 'Unibertsitate Etorbidea, 8, Bilbao';
 const UNIT_AMOUNT = 5000; // precio de una plaza en céntimos (para calcular reembolsos parciales)
 
+// --- Tipos de taller ---
+// Nombre y precio por defecto de cada taller. Lo usan el pago, los bonos, los
+// correos y el panel. Para añadir un taller nuevo: se añade aquí y sus fechas abajo.
+// cupon → variable de entorno de Vercel con el cupón de Stripe de su bono regalo.
+const TIPOS_TALLER = {
+  velas:       { nombre: 'Taller de velas',       precio: 5000, cupon: 'GIFT_COUPON_ID' },
+  recipientes: { nombre: 'Taller de recipientes', precio: 5500, cupon: 'GIFT_COUPON_ID_RECIPIENTES' },
+  coctel:      { nombre: 'Taller de vela cóctel', precio: 4500, cupon: 'GIFT_COUPON_ID_COCTEL' },
+  postre:      { nombre: 'Taller de vela postre', precio: 6000, cupon: 'GIFT_COUPON_ID_POSTRE' },
+};
+const tipoDe = (t) => (TIPOS_TALLER[t] ? t : 'velas');
+const nombreTaller = (t) => TIPOS_TALLER[tipoDe(t)].nombre;
+
 // A partir de cuántas plazas libres se muestra "ÚLTIMAS X PLAZAS".
 const AVISO_ULTIMAS = 3;
 
@@ -37,8 +50,8 @@ const EXCLUIR = [];
 // extra        → plazas ocupadas que NO han pasado por la web. Puede ser negativo.
 // extraNombre  → (opcional) cómo sale ese extra en el panel de asistentes, ej. 'Colaboración'.
 // cerrada      → true = AGOTADO siempre, cuente lo que cuente.
-// taller       → (opcional) 'recipientes' para el taller de recipientes. Si no se pone, es taller de velas.
-// precio       → (opcional) precio por plaza en céntimos. Si no se pone, 5000 (50 €).
+// taller       → (opcional) 'recipientes', 'coctel' o 'postre'. Si no se pone, es taller de velas.
+// precio       → (opcional) precio por plaza en céntimos. Si no se pone, el de su taller (TIPOS_TALLER).
 // bonos        → (opcional) false = no se puede usar bono regalo en esta fecha.
 const TALLERES = {
   sep26: {
@@ -154,6 +167,22 @@ const TALLERES = {
     descripcion: `Sábado 23 de enero, 10:30 a 13:30 (Taller de recipientes) · ${ADDRESS}`,
     plazas: 15, extra: 0, cerrada: false,
   },
+  // --- TALLER DE VELA CÓCTEL (45 €) ---
+  // PENDIENTE: confirmar horario y aforo. Mientras tanto, cerrada (no se vende).
+  coc_ene30: {
+    taller: 'coctel', precio: 4500,
+    inicio: '2027-01-30T10:30:00+01:00',
+    descripcion: `Sábado 30 de enero, 10:30 a 13:30 (Taller de vela cóctel) · ${ADDRESS}`,
+    plazas: 15, extra: 0, cerrada: true,
+  },
+  // --- TALLER DE VELA POSTRE (60 €) ---
+  // PENDIENTE: confirmar horario y aforo. Mientras tanto, cerrada (no se vende).
+  pos_ene31: {
+    taller: 'postre', precio: 6000,
+    inicio: '2027-01-31T10:30:00+01:00',
+    descripcion: `Domingo 31 de enero, 10:30 a 13:30 (Taller de vela postre) · ${ADDRESS}`,
+    plazas: 15, extra: 0, cerrada: true,
+  },
 };
 
 // Hasta cuántos días atrás se buscan pedidos en Stripe.
@@ -211,7 +240,7 @@ async function analizarSesion(s) {
     const ch = s.payment_intent && s.payment_intent.latest_charge;
     out.reembolsado = ((ch && ch.amount_refunded) || 0) / 100;
     out.plazas = parseInt(m.quantity, 10) || 0;
-    out.taller = m.taller || 'velas'; // de qué taller es el bono
+    out.taller = tipoDe(m.taller); // de qué taller es el bono
     out.venta = s.amount_total > 0 && out.reembolsado * 100 < s.amount_total;
     out.motivo = out.venta ? 'bono regalo pagado' : (s.amount_total > 0 ? 'bono reembolsado' : 'bono a 0 € (prueba)');
 
@@ -273,7 +302,7 @@ async function analizarSesion(s) {
   const charge = s.payment_intent && s.payment_intent.latest_charge;
   out.reembolsado = ((charge && charge.amount_refunded) || 0) / 100;
   if (s.amount_total > 0 && out.reembolsado * 100 >= s.amount_total) { out.motivo = 'reembolsado'; return out; }
-  if (out.reembolsado > 0) out.plazas = Math.max(0, out.plazas - Math.round((out.reembolsado * 100) / (TALLERES[out.clave].precio || UNIT_AMOUNT)));
+  if (out.reembolsado > 0) out.plazas = Math.max(0, out.plazas - Math.round((out.reembolsado * 100) / (TALLERES[out.clave].precio || TIPOS_TALLER[tipoDe(TALLERES[out.clave].taller)].precio)));
 
   if (!s.amount_total) {
     out.codigo = await codigoDescuento(s);
@@ -329,4 +358,4 @@ async function getDisponibilidad() {
   return out;
 }
 
-module.exports = { stripe, ADDRESS, TALLERES, AVISO_ULTIMAS, claveDeSesion, codigoDescuento, analizarTodo, analizarSesion, DIAS_ATRAS, getDisponibilidad };
+module.exports = { stripe, ADDRESS, TALLERES, TIPOS_TALLER, tipoDe, nombreTaller, AVISO_ULTIMAS, claveDeSesion, codigoDescuento, analizarTodo, analizarSesion, DIAS_ATRAS, getDisponibilidad };
