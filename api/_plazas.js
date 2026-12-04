@@ -168,20 +168,18 @@ const TALLERES = {
     plazas: 15, extra: 0, cerrada: false,
   },
   // --- TALLER DE VELA CÓCTEL (45 €) ---
-  // PENDIENTE: confirmar horario y aforo. Mientras tanto, cerrada (no se vende).
   coc_ene30: {
     taller: 'coctel', precio: 4500,
-    inicio: '2027-01-30T10:30:00+01:00',
-    descripcion: `Sábado 30 de enero, 10:30 a 13:30 (Taller de vela cóctel) · ${ADDRESS}`,
-    plazas: 15, extra: 0, cerrada: true,
+    inicio: '2027-01-30T17:00:00+01:00',
+    descripcion: `Sábado 30 de enero, 17:00 a 20:00 (Taller de vela cóctel) · ${ADDRESS}`,
+    plazas: 15, extra: 0, cerrada: false,
   },
   // --- TALLER DE VELA POSTRE (60 €) ---
-  // PENDIENTE: confirmar horario y aforo. Mientras tanto, cerrada (no se vende).
   pos_ene31: {
     taller: 'postre', precio: 6000,
     inicio: '2027-01-31T10:30:00+01:00',
     descripcion: `Domingo 31 de enero, 10:30 a 13:30 (Taller de vela postre) · ${ADDRESS}`,
-    plazas: 15, extra: 0, cerrada: true,
+    plazas: 15, extra: 0, cerrada: false,
   },
 };
 
