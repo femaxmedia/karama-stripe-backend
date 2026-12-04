@@ -11,9 +11,10 @@ const UNIT_AMOUNT = 5000; // 50,00 € en céntimos. Debe coincidir con el preci
 const CURRENCY = 'eur';
 const MAX_QTY = 10;
 
-// false = en la página de pago del bono NO se puede meter código de descuento (lo normal).
-// Solo se pone en true para hacer pruebas, y luego se vuelve a false.
-const PERMITIR_CODIGOS_EN_BONOS = false;
+// En la página de pago del bono NO se puede meter código de descuento (lo normal).
+// Para hacer una prueba: en Vercel, variable PERMITIR_CODIGOS_EN_BONOS = si → Redeploy.
+// Al terminar, se borra la variable (o se pone no) → Redeploy.
+const PERMITIR_CODIGOS_EN_BONOS = String(process.env.PERMITIR_CODIGOS_EN_BONOS || '').toLowerCase() === 'si';
 const PRODUCT_NAME = 'Abono regalo · Taller de velas Karama Candle';
 const PRODUCT_DESCRIPTION = 'Vale para una plaza en cualquier fecha del taller de velas. Recibirás el código por email para regalarlo.';
 
