@@ -226,7 +226,9 @@ async function codigoDescuento(session) {
 }
 
 // Analiza un pedido y dice si ocupa plazas, en qué fecha, cuántas y por qué.
-async function analizarSesion(s) {
+// opts.solo = clave de una fecha: modo rápido (lo usa el pago). Solo analiza a fondo
+// los pedidos de esa fecha; los demás se descartan sin más llamadas a Stripe.
+async function analizarSesion(s, opts = {}) {
   const m = s.metadata || {};
   const out = {
     id: s.id.slice(-8), creado: s.created, tipo: m.type || '(sin tipo)',
@@ -282,6 +284,7 @@ async function analizarSesion(s) {
     else console.error('fecha_nueva no reconocida en', s.id, fechaNueva);
   }
   out.plazas = parseInt(m.quantity, 10) || 0;
+  if (opts.solo && out.clave !== opts.solo) { out.motivo = 'otra fecha'; return out; }
 
   // Pedidos antiguos sin datos: miramos el producto que se vendió.
   if (!out.clave || !out.plazas) {
@@ -318,21 +321,25 @@ async function analizarSesion(s) {
   return out;
 }
 
-async function analizarTodo() {
+async function analizarTodo(opts = {}) {
   const desde = Math.floor(Date.now() / 1000) - DIAS_ATRAS * 86400;
   const sesiones = [];
   await stripe.checkout.sessions
     .list({ status: 'complete', created: { gte: desde }, limit: 100, expand: ['data.payment_intent.latest_charge'] })
     .autoPagingEach((s) => { sesiones.push(s); });
-  const filas = [];
-  for (const s of sesiones) filas.push(await analizarSesion(s));
+  // Se analizan de 10 en 10 a la vez (antes de uno en uno: era lo que hacía lento el pago).
+  const filas = new Array(sesiones.length);
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(10, sesiones.length) }, async () => {
+    while (i < sesiones.length) { const n = i++; filas[n] = await analizarSesion(sesiones[n], opts); }
+  }));
   return filas;
 }
 
 // Devuelve, por cada fecha: { plazas, vendidas, extra, ocupadas, quedan,
 // agotado, ultimas, motivo }
-async function getDisponibilidad() {
-  const filas = await analizarTodo();
+async function getDisponibilidad(opts = {}) {
+  const filas = await analizarTodo(opts);
   const vendidas = {};
   Object.keys(TALLERES).forEach((k) => { vendidas[k] = 0; });
   filas.forEach((f) => { if (f.cuenta && vendidas[f.clave] !== undefined) vendidas[f.clave] += f.plazas; });
