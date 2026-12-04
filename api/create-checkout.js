@@ -8,6 +8,7 @@
 // No hace falta crear ningún Producto ni Precio en el Dashboard de Stripe.
 // Las fechas y el aforo se configuran en api/_plazas.js.
 
+const { datosNavegador } = require('./_meta');
 const Stripe = require('stripe');
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -130,6 +131,7 @@ module.exports = async (req, res) => {
         date_key: dateKey,
         taller: tipoDe(taller.taller),
         origen: origenDe(returnUrl),
+        ...datosNavegador(req, req.body || {}), // para el evento de compra de Meta (api/_meta.js)
         date_description: taller.descripcion,
         quantity: String(qty),
       },
