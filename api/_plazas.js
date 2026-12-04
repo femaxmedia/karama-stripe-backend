@@ -32,6 +32,12 @@ const TIPOS_TALLER = {
   postre:      { nombre: 'Taller de vela postre', precio: 6000, cupon: 'GIFT_COUPON_ID_POSTRE' },
 };
 const tipoDe = (t) => (TIPOS_TALLER[t] ? t : 'velas');
+// Cupones de bono antiguos (del 100 %), cuyos códigos ya vendidos siguen valiendo
+// hasta que caduquen: el panel de bonos y los reembolsos los siguen buscando.
+// "Abono regalo" = 3WAdb77B. Se pueden añadir más en Vercel: GIFT_COUPON_IDS_ANTIGUOS=id1,id2
+const CUPONES_ANTIGUOS = (process.env.GIFT_COUPON_IDS_ANTIGUOS || '3WAdb77B').split(',').map((s) => s.trim()).filter(Boolean);
+// Todos los cupones de bono (actuales de cada taller + antiguos).
+const cuponesBono = () => [...new Set([...Object.values(TIPOS_TALLER).map((t) => process.env[t.cupon]), ...CUPONES_ANTIGUOS].filter(Boolean))];
 const nombreTaller = (t) => TIPOS_TALLER[tipoDe(t)].nombre;
 
 // A partir de cuántas plazas libres se muestra "ÚLTIMAS X PLAZAS".
@@ -356,4 +362,4 @@ async function getDisponibilidad() {
   return out;
 }
 
-module.exports = { stripe, ADDRESS, TALLERES, TIPOS_TALLER, tipoDe, nombreTaller, AVISO_ULTIMAS, claveDeSesion, codigoDescuento, analizarTodo, analizarSesion, DIAS_ATRAS, getDisponibilidad };
+module.exports = { stripe, ADDRESS, TALLERES, TIPOS_TALLER, tipoDe, nombreTaller, cuponesBono, AVISO_ULTIMAS, claveDeSesion, codigoDescuento, analizarTodo, analizarSesion, DIAS_ATRAS, getDisponibilidad };

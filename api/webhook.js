@@ -14,7 +14,7 @@
 
 const Stripe = require('stripe');
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
-const { TALLERES, TIPOS_TALLER, tipoDe, nombreTaller, claveDeSesion, codigoDescuento, getDisponibilidad } = require('./_plazas');
+const { TALLERES, TIPOS_TALLER, tipoDe, nombreTaller, cuponesBono, claveDeSesion, codigoDescuento, getDisponibilidad } = require('./_plazas');
 
 // A quién se avisa cuando una fecha se agota. Se puede cambiar con la
 // variable de entorno NOTIFY_EMAIL en Vercel (varios separados por coma).
@@ -47,12 +47,9 @@ const GIFT_COUPON_ID = process.env.GIFT_COUPON_ID; // cupón 100 % del bono de V
 // Si no está configurado, los bonos de recipientes usan el de velas (como antes).
 const GIFT_COUPON_ID_RECIPIENTES = process.env.GIFT_COUPON_ID_RECIPIENTES;
 // Cupón del bono de cada taller (variable de entorno indicada en TIPOS_TALLER).
-// Si falta el de un taller nuevo (cóctel, postre), NO se usa el de velas: se avisa por email.
+// Si falta, NO se usa el de otro taller: se avisa por email.
 function cuponDe(taller) {
-  const t = tipoDe(taller);
-  if (t === 'velas') return GIFT_COUPON_ID;
-  if (t === 'recipientes') return GIFT_COUPON_ID_RECIPIENTES || GIFT_COUPON_ID;
-  return process.env[TIPOS_TALLER[t].cupon] || null;
+  return process.env[TIPOS_TALLER[tipoDe(taller)].cupon] || null;
 }
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const RESEND_FROM = process.env.RESEND_FROM || 'Karama Candle <onboarding@resend.dev>';
@@ -435,7 +432,7 @@ async function desactivarBonosReembolsados(charge) {
   if (!aQuitar) return;
 
   // 1) Códigos de esta compra (los nuevos llevan el ID de la compra guardado).
-  const coupons = [GIFT_COUPON_ID, GIFT_COUPON_ID_RECIPIENTES].filter(Boolean);
+  const coupons = cuponesBono();
   let codigos = [];
   for (const coupon of coupons) {
     for await (const pc of stripe.promotionCodes.list({ coupon, limit: 100 })) {

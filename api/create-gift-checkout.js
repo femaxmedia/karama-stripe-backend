@@ -80,8 +80,9 @@ module.exports = async (req, res) => {
     const emailOk = typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) ? email.trim().toLowerCase() : undefined;
 
     const bono = BONOS[taller];
-    // Talleres nuevos: solo se vende el bono si su cupón ya está en Vercel.
-    if (bono && TIPOS_TALLER[taller].cupon !== 'GIFT_COUPON_ID_RECIPIENTES' && !process.env[TIPOS_TALLER[taller].cupon]) {
+    // Solo se vende el bono si el cupón de su taller está en Vercel (si no, no se podría generar el código).
+    const tipo = bono ? taller : 'velas';
+    if (!process.env[TIPOS_TALLER[tipo].cupon]) {
       return res.status(409).json({ error: 'El bono regalo de este taller estará disponible muy pronto.' });
     }
     const qty = parseInt(quantity, 10);

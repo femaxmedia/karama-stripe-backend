@@ -7,7 +7,7 @@
 const Stripe = require('stripe');
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 
-const { TIPOS_TALLER, tipoDe } = require('./_plazas'); // cupón de bono de cada taller
+const { tipoDe, cuponesBono } = require('./_plazas'); // cupón de bono de cada taller
 const DESDE = Math.floor(Date.UTC(2026, 7, 1) / 1000); // los bonos empezaron en septiembre de 2026
 
 module.exports = async (req, res) => {
@@ -27,7 +27,7 @@ module.exports = async (req, res) => {
     // 2) Códigos KARAMA-… de los cupones de bono de todos los talleres.
     const codigos = [];
     const vistos = new Set();
-    for (const coupon of [...new Set(Object.values(TIPOS_TALLER).map((t) => process.env[t.cupon]).filter(Boolean))]) {
+    for (const coupon of cuponesBono()) {
       for await (const pc of stripe.promotionCodes.list({ coupon, limit: 100 })) {
         if (/^KARAMA-/i.test(pc.code) && !vistos.has(pc.id)) { vistos.add(pc.id); codigos.push(pc); }
       }
