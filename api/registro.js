@@ -18,6 +18,14 @@ const { TALLERES, TIPOS_TALLER, tipoDe } = require('./_plazas');
 // si la variable no está puesta en Vercel, no se manda nada a GHL (la persona sigue igualmente al pago).
 const GHL_WEBHOOK = process.env.GHL_REGISTRO_WEBHOOK || '';
 const PAGO_URL = process.env.PAGO_URL || 'https://karamacandle.com/reservar';
+// Google Sheet "Reservas experiencias" (Apps Script, una pestaña por experiencia). Opcional.
+const SHEET_URL = process.env.REGISTRO_SHEET_URL || '';
+const SHEET_CLAVE = process.env.REGISTRO_SHEET_CLAVE || '';
+// La página de pago está en la misma web que el formulario (si es de karamacandle.com).
+function pagoDe(pagina) {
+  try { const u = new URL(pagina); if (/(^|\.)karamacandle\.com$/.test(u.hostname)) return u.origin + '/reservar'; } catch (e) {}
+  return PAGO_URL;
+}
 
 const txt = (v, max = 120) => String(v == null ? '' : v).trim().slice(0, max);
 
@@ -58,7 +66,7 @@ module.exports = async (req, res) => {
   const q = new URLSearchParams({ taller });
   if (esBono) { q.set('tipo', 'bono'); q.set('bonos', String(personas)); }
   else { if (key) q.set('fecha', key); q.set('plazas', String(personas)); }
-  const enlace = PAGO_URL + '?' + q.toString();
+  const enlace = pagoDe(b.pagina) + '?' + q.toString();
 
   const partes = nombre.split(/\s+/);
   const payload = {
@@ -75,11 +83,20 @@ module.exports = async (req, res) => {
     experiencia,
     precio: (t && t.precio ? t.precio : TIPOS_TALLER[taller].precio) / 100,
     enlace_pago: enlace,
+    etiqueta: 'karama-exp-' + taller, // por si se quiere usar en GHL
     pagina: txt(b.pagina, 500),
     origen: txt(b.origen, 80) || 'web',
   };
 
+  // Copia en la Google Sheet (pestaña de su experiencia). Si falla, no frena nada.
+  const hoja = SHEET_URL ? fetch(SHEET_URL, {
+    method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow',
+    body: JSON.stringify({ accion: 'registro', clave: SHEET_CLAVE, nombre, email, telefono: phone, taller, experiencia: n,
+      tipo: payload.tipo, fecha: fechaTxt, fecha_key: payload.fecha_key, personas, importe: payload.precio * personas, origen: payload.origen, pagina: payload.pagina }),
+  }).catch((err) => console.error('Hoja de experiencias (registro):', err.message)) : Promise.resolve();
+
   if (!GHL_WEBHOOK) {
+    await hoja;
     console.error('Falta GHL_REGISTRO_WEBHOOK en Vercel: el registro no se manda a GHL.');
     return res.status(200).json({ ok: true, enlace, ghl: false });
   }
@@ -89,6 +106,7 @@ module.exports = async (req, res) => {
   } catch (err) {
     console.error('No se pudo avisar a GHL del registro:', err);
   }
+  await hoja;
   // Aunque GHL falle, la persona sigue a la página de pago.
   return res.status(200).json({ ok: true, enlace });
 };
