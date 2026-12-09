@@ -1,0 +1,87 @@
+// api/registro.js
+// Formulario de la landing de anuncios (karamacandle.com/experiencias-karama):
+// recibe los datos de la persona y los manda al workflow "Karama · Registro"
+// de GoHighLevel (disparador Inbound Webhook). Ese workflow crea el contacto y le pone
+// la etiqueta karama-registro, que arranca "Karama · Recuperación" (los 3 correos).
+//
+// Además de lo de siempre (nombre, email, teléfono, personas, fecha) manda:
+//   experiencia  → "Taller de vela cóctel" (para usarlo en los correos)
+//   taller       → velas | recipientes | coctel | postre
+//   enlace_pago  → la página de pago con su taller, fecha y plazas ya elegidos
+//
+// URL del webhook: variable GHL_REGISTRO_WEBHOOK en Vercel (si no está, usa la de siempre).
+
+const { TALLERES, TIPOS_TALLER, tipoDe } = require('./_plazas');
+
+const GHL_WEBHOOK = process.env.GHL_REGISTRO_WEBHOOK
+  || 'https://services.leadconnectorhq.com/hooks/cUbw00M3Wh3pEAW7hgrK/webhook-trigger/31dd196d-0e89-44cd-b856-40e6a917fd98';
+const PAGO_URL = process.env.PAGO_URL || 'https://karamacandle.com/reservar';
+
+const txt = (v, max = 120) => String(v == null ? '' : v).trim().slice(0, max);
+
+function telefono(t) {
+  let d = txt(t, 30).replace(/[^\d+]/g, '');
+  if (/^[6789]\d{8}$/.test(d)) d = '+34' + d;
+  else if (/^0034/.test(d)) d = '+' + d.slice(2);
+  else if (/^34[6789]\d{8}$/.test(d)) d = '+' + d;
+  return d;
+}
+
+module.exports = async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Método no permitido' });
+
+  let b = req.body || {};
+  if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
+
+  const nombre = txt(b.nombre, 80);
+  const email = txt(b.email, 120).toLowerCase();
+  const phone = telefono(b.telefono);
+  if (nombre.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || phone.replace(/\D/g, '').length < 9) {
+    return res.status(400).json({ error: 'Revisa tu nombre, teléfono y email.' });
+  }
+
+  const taller = tipoDe(txt(b.taller, 20));
+  const esBono = b.tipo === 'bono';
+  const personas = Math.max(1, Math.min(10, parseInt(b.personas, 10) || 1));
+  const key = !esBono && TALLERES[b.fechaKey] && tipoDe(TALLERES[b.fechaKey].taller) === taller ? b.fechaKey : '';
+  const t = key ? TALLERES[key] : null;
+  const fechaTxt = esBono ? 'BONO REGALO' : (t ? String(t.descripcion || '').split('·')[0].replace(/\s*\([^)]*\)/g, '').trim() : '');
+  const experiencia = TIPOS_TALLER[taller].nombre;
+
+  const q = new URLSearchParams({ taller });
+  if (esBono) { q.set('tipo', 'bono'); q.set('bonos', String(personas)); }
+  else { if (key) q.set('fecha', key); q.set('plazas', String(personas)); }
+  const enlace = PAGO_URL + '?' + q.toString();
+
+  const partes = nombre.split(/\s+/);
+  const payload = {
+    first_name: partes.shift() || '',
+    last_name: partes.join(' '),
+    name: nombre,
+    email,
+    phone,
+    personas,
+    fecha_taller: fechaTxt,
+    fecha_key: esBono ? 'bono' : key,
+    tipo: esBono ? 'bono' : 'taller',
+    taller,
+    experiencia,
+    precio: (t && t.precio ? t.precio : TIPOS_TALLER[taller].precio) / 100,
+    enlace_pago: enlace,
+    pagina: txt(b.pagina, 500),
+    origen: txt(b.origen, 80) || 'web',
+  };
+
+  try {
+    const r = await fetch(GHL_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    if (!r.ok) console.error('GHL registro respondió', r.status, await r.text().catch(() => ''));
+  } catch (err) {
+    console.error('No se pudo avisar a GHL del registro:', err);
+  }
+  // Aunque GHL falle, la persona sigue a la página de pago.
+  return res.status(200).json({ ok: true, enlace });
+};
