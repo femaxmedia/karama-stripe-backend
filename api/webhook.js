@@ -34,6 +34,8 @@ async function marcarPagadoExperiencias(session) {
   const m = session.metadata || {};
   const c = session.customer_details || {};
   if (!url || !c.email) return;
+  // Solo compras hechas desde la web de anuncios (/reservar → /gracias-experiencia); las de la web y landings antiguas no entran.
+  if (!/\/gracias-experiencia/.test(session.success_url || '')) return;
   const esBono = m.type === 'gift_voucher';
   const t = TALLERES[m.date_key];
   try {
