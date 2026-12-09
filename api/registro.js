@@ -1,20 +1,22 @@
 // api/registro.js
 // Formulario de la landing de anuncios (karamacandle.com/experiencias-karama):
 // recibe los datos de la persona y los manda al workflow "Karama · Registro"
-// de GoHighLevel (disparador Inbound Webhook). Ese workflow crea el contacto y le pone
-// la etiqueta karama-registro, que arranca "Karama · Recuperación" (los 3 correos).
+// de GoHighLevel "Karama · Registro experiencias" (copia del de velas, con su propio Inbound Webhook).
+// Ese workflow crea el contacto y le pone la etiqueta karama-registro-exp, que arranca
+// "Karama · Recuperación experiencias" (los 3 correos). Lo de la landing de velas no se toca.
 //
 // Además de lo de siempre (nombre, email, teléfono, personas, fecha) manda:
 //   experiencia  → "taller de vela cóctel" (en minúscula, para usarlo en mitad de una frase en los correos)
 //   taller       → velas | recipientes | coctel | postre
 //   enlace_pago  → la página de pago con su taller, fecha y plazas ya elegidos
 //
-// URL del webhook: variable GHL_REGISTRO_WEBHOOK en Vercel (si no está, usa la de siempre).
+// URL del webhook: variable GHL_REGISTRO_WEBHOOK en Vercel.
 
 const { TALLERES, TIPOS_TALLER, tipoDe } = require('./_plazas');
 
-const GHL_WEBHOOK = process.env.GHL_REGISTRO_WEBHOOK
-  || 'https://services.leadconnectorhq.com/hooks/cUbw00M3Wh3pEAW7hgrK/webhook-trigger/31dd196d-0e89-44cd-b856-40e6a917fd98';
+// Va a un workflow NUEVO y paralelo ("Karama · Registro experiencias"), nunca al de la landing de velas:
+// si la variable no está puesta en Vercel, no se manda nada a GHL (la persona sigue igualmente al pago).
+const GHL_WEBHOOK = process.env.GHL_REGISTRO_WEBHOOK || '';
 const PAGO_URL = process.env.PAGO_URL || 'https://karamacandle.com/reservar';
 
 const txt = (v, max = 120) => String(v == null ? '' : v).trim().slice(0, max);
@@ -77,6 +79,10 @@ module.exports = async (req, res) => {
     origen: txt(b.origen, 80) || 'web',
   };
 
+  if (!GHL_WEBHOOK) {
+    console.error('Falta GHL_REGISTRO_WEBHOOK en Vercel: el registro no se manda a GHL.');
+    return res.status(200).json({ ok: true, enlace, ghl: false });
+  }
   try {
     const r = await fetch(GHL_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     if (!r.ok) console.error('GHL registro respondió', r.status, await r.text().catch(() => ''));
