@@ -5,7 +5,7 @@
 // la etiqueta karama-registro, que arranca "Karama · Recuperación" (los 3 correos).
 //
 // Además de lo de siempre (nombre, email, teléfono, personas, fecha) manda:
-//   experiencia  → "Taller de vela cóctel" (para usarlo en los correos)
+//   experiencia  → "taller de vela cóctel" (en minúscula, para usarlo en mitad de una frase en los correos)
 //   taller       → velas | recipientes | coctel | postre
 //   enlace_pago  → la página de pago con su taller, fecha y plazas ya elegidos
 //
@@ -50,7 +50,8 @@ module.exports = async (req, res) => {
   const key = !esBono && TALLERES[b.fechaKey] && tipoDe(TALLERES[b.fechaKey].taller) === taller ? b.fechaKey : '';
   const t = key ? TALLERES[key] : null;
   const fechaTxt = esBono ? 'BONO REGALO' : (t ? String(t.descripcion || '').split('·')[0].replace(/\s*\([^)]*\)/g, '').trim() : '');
-  const experiencia = TIPOS_TALLER[taller].nombre;
+  const n = TIPOS_TALLER[taller].nombre;
+  const experiencia = n.charAt(0).toLowerCase() + n.slice(1); // "taller de vela cóctel", para usarlo dentro de una frase en los correos
 
   const q = new URLSearchParams({ taller });
   if (esBono) { q.set('tipo', 'bono'); q.set('bonos', String(personas)); }
