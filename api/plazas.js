@@ -4,7 +4,7 @@
 // Solo devuelve si cada fecha está agotada, cuántas quedan y su horario
 // (no muestra datos de clientes ni importes).
 
-const { getDisponibilidad, TALLERES } = require('./_plazas');
+const { getDisponibilidad, TALLERES, TIPOS_TALLER, tipoDe } = require('./_plazas');
 
 // "Sábado 26 de septiembre, 17:00 a 20:00 · …" → "17:00–20:00" (si no, la hora de inicio).
 function horarioDe(k) {
@@ -26,7 +26,15 @@ module.exports = async (req, res) => {
     const disp = await getDisponibilidad();
     const fechas = {};
     for (const k of Object.keys(disp)) {
-      fechas[k] = { quedan: disp[k].quedan, agotado: disp[k].agotado, ultimas: disp[k].ultimas, horario: horarioDe(k) };
+      const t = TALLERES[k] || {};
+      const tipo = tipoDe(t.taller);
+      fechas[k] = {
+        quedan: disp[k].quedan, agotado: disp[k].agotado, ultimas: disp[k].ultimas, horario: horarioDe(k),
+        // Para la página de pago única (/reservar) y el formulario de la landing de anuncios:
+        taller: tipo, precio: (t.precio || TIPOS_TALLER[tipo].precio) / 100, inicio: t.inicio,
+        dia: String(t.descripcion || '').split(',')[0].trim(), // "Sábado 30 de enero"
+        pasada: disp[k].motivo === 'pasada', cerrada: !!t.cerrada,
+      };
     }
     // Vercel guarda la respuesta 15 segundos para no consultar Stripe en cada visita.
     res.setHeader('Cache-Control', 's-maxage=15, stale-while-revalidate=60');

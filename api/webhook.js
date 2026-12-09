@@ -27,6 +27,32 @@ const NOTIFY_EMAILS = (process.env.NOTIFY_EMAIL || 'alejandro.femaxmedia@gmail.c
 const RECIPIENTES_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwW0SkcPT6ivhXiEIydq8jSTEoqB1xMkxLpQv22vzmz3WtD5koa-dQKRn9Yr4Z2qzjuXw/exec';
 const RECIPIENTES_SHEET_CLAVE = 'karama-rec-2026';
 
+// Hoja "Reservas experiencias" (una pestaña por experiencia): marca la fila como pagada
+// o, si compró sin pasar por el formulario, añade la compra. Solo si REGISTRO_SHEET_URL está en Vercel.
+async function marcarPagadoExperiencias(session) {
+  const url = process.env.REGISTRO_SHEET_URL;
+  const m = session.metadata || {};
+  const c = session.customer_details || {};
+  if (!url || !c.email) return;
+  const esBono = m.type === 'gift_voucher';
+  const t = TALLERES[m.date_key];
+  try {
+    await fetch(url, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow',
+      body: JSON.stringify({
+        accion: 'pagado', clave: process.env.REGISTRO_SHEET_CLAVE || '',
+        email: c.email, nombre: c.name || '', telefono: c.phone || '',
+        taller: tipoDe(m.taller), experiencia: nombreTaller(m.taller), tipo: esBono ? 'bono' : 'taller',
+        fecha: esBono ? 'BONO REGALO' : (t ? String(t.descripcion || '').split('·')[0].replace(/\s*\([^)]*\)/g, '').trim() : ''),
+        fecha_key: esBono ? 'bono' : (m.date_key || ''), personas: parseInt(m.quantity, 10) || 1,
+        importe: (session.amount_total || 0) / 100, codigo: session.id.slice(-8), origen: m.origen || '',
+      }),
+    });
+  } catch (err) {
+    console.error('Hoja de experiencias (pagado):', err.message);
+  }
+}
+
 async function marcarPagadoEnHoja(session) {
   const m = session.metadata || {};
   const email = session.customer_details && session.customer_details.email;
@@ -330,6 +356,7 @@ module.exports = async (req, res) => {
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object;
     await marcarPagadoEnHoja(session); // solo actúa si es de recipientes
+    await marcarPagadoExperiencias(session);
     // Compra para el píxel de Meta (solo pagos de más de 0 €; ver api/_meta.js).
     {
       const md = session.metadata || {};
