@@ -143,6 +143,11 @@ const TALLERES = {
     plazas: 18, extra: 0, cerrada: false,
   },
   // --- ENERO 2027 ---
+  ene02: {
+    inicio: '2027-01-02T10:30:00+01:00',
+    descripcion: `Sábado 2 de enero, 10:30 a 13:30 · ${ADDRESS}`,
+    plazas: 18, extra: 0, cerrada: false,
+  },
   ene09: {
     inicio: '2027-01-09T17:00:00+01:00',
     descripcion: `Sábado 9 de enero, 17:00 a 20:00 · ${ADDRESS}`,
