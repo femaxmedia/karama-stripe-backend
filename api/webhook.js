@@ -14,6 +14,8 @@
 
 const { enviarCompra } = require('./_meta');
 const Stripe = require('stripe');
+const fs = require('fs');
+const path = require('path');
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 const { TALLERES, TIPOS_TALLER, tipoDe, nombreTaller, cuponesBono, claveDeSesion, codigoDescuento, getDisponibilidad } = require('./_plazas');
 
@@ -214,7 +216,7 @@ function emailWrapper(bodyHtml, preheader) {
   `;
 }
 
-async function sendEmail(toEmail, subject, html) {
+async function sendEmail(toEmail, subject, html, attachments) {
   if (!RESEND_API_KEY) {
     console.error('Falta RESEND_API_KEY: no se puede enviar el email "' + subject + '"');
     return;
@@ -231,12 +233,26 @@ async function sendEmail(toEmail, subject, html) {
       to: toEmail,
       subject,
       html,
+      ...(attachments ? { attachments } : {}),
     }),
   });
 
   if (!resp.ok) {
     const text = await resp.text();
     console.error('Error mandando el email "' + subject + '":', resp.status, text);
+    // Si falla por el adjunto, se manda igual sin él: el código del bono tiene que llegar siempre.
+    if (attachments) await sendEmail(toEmail, subject, html);
+  }
+}
+
+// Tarjeta regalo para imprimir que se adjunta al email del bono (assets/tarjeta-bono-regalo.jpg).
+function tarjetaRegalo() {
+  try {
+    const b = fs.readFileSync(path.join(process.cwd(), 'assets', 'tarjeta-bono-regalo.jpg'));
+    return [{ filename: 'Tarjeta-regalo-Karama-Candle.jpg', content: b.toString('base64') }];
+  } catch (err) {
+    console.error('No se pudo leer la tarjeta regalo:', err.message);
+    return undefined;
   }
 }
 
@@ -272,13 +288,16 @@ async function sendGiftEmail(toEmail, codes, expiresAt, taller) {
     <p class="text-ink-soft" style="margin:0 0 22px; font-size:13px; line-height:1.5; color:${COLOR_INK_SOFT}; opacity:0.8;">
       Cada código solo se puede usar una vez${expiryText ? ` y es válido hasta el <strong>${expiryText}</strong> (3 meses desde la compra). Pasado ese plazo, caduca.` : '.'}
     </p>
+    <p class="text-ink-soft" style="margin:0 0 22px; font-size:14.5px; line-height:1.55; color:${COLOR_INK_SOFT};">
+      🎁 Te adjuntamos una tarjeta regalo por si quieres imprimirla y dársela a quien vas a regalar el taller.
+    </p>
     <p class="text-ink" style="margin:0; font-family:Georgia,serif; font-size:15px; color:${COLOR_INK};">
       ¡Gracias por elegir Karama Candle!
     </p>
   `;
 
   const html = emailWrapper(body, 'Tu bono regalo ya está listo');
-  await sendEmail(toEmail, 'Tu bono regalo — Karama Candle', html);
+  await sendEmail(toEmail, 'Tu bono regalo — Karama Candle', html, tarjetaRegalo());
 }
 
 async function sendBookingThanksEmail(toEmail, { dateDescription, quantity, taller }) {
