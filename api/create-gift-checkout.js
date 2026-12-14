@@ -25,7 +25,7 @@ const { TIPOS_TALLER } = require('./_plazas');
 const BONOS = {};
 for (const t of Object.keys(TIPOS_TALLER)) {
   if (t === 'velas') continue; // el de velas usa los textos de arriba
-  const n = TIPOS_TALLER[t].nombre; // 'Taller de vela cóctel'
+  const n = TIPOS_TALLER[t].nombre; // 'Taller de vela postre'
   BONOS[t] = {
     unit: TIPOS_TALLER[t].precio,
     name: `Bono regalo · ${n} Karama Candle`,
@@ -82,9 +82,6 @@ module.exports = async (req, res) => {
     const emailOk = typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) ? email.trim().toLowerCase() : undefined;
 
     const bono = BONOS[taller];
-    if (bono && TIPOS_TALLER[taller].retirado) {
-      return res.status(410).json({ error: 'Este taller ya no está disponible.' });
-    }
     // Solo se vende el bono si el cupón de su taller está en Vercel (si no, no se podría generar el código).
     const tipo = bono ? taller : 'velas';
     if (!process.env[TIPOS_TALLER[tipo].cupon]) {
