@@ -25,7 +25,7 @@ const { TIPOS_TALLER } = require('./_plazas');
 const BONOS = {};
 for (const t of Object.keys(TIPOS_TALLER)) {
   if (t === 'velas') continue; // el de velas usa los textos de arriba
-  const n = TIPOS_TALLER[t].nombre; // 'Taller de vela cóctel'
+  const n = TIPOS_TALLER[t].nombre; // 'Taller de vela postre'
   BONOS[t] = {
     unit: TIPOS_TALLER[t].precio,
     name: `Bono regalo · ${n} Karama Candle`,

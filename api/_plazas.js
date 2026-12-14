@@ -28,7 +28,6 @@ const UNIT_AMOUNT = 5000; // precio de una plaza en céntimos (para calcular ree
 const TIPOS_TALLER = {
   velas:       { nombre: 'Taller de velas',       precio: 5000, cupon: 'GIFT_COUPON_ID' },
   recipientes: { nombre: 'Taller de recipientes', precio: 5500, cupon: 'GIFT_COUPON_ID_RECIPIENTES' },
-  coctel:      { nombre: 'Taller de vela cóctel', precio: 4500, cupon: 'GIFT_COUPON_ID_COCTEL' },
   postre:      { nombre: 'Taller de vela postre', precio: 6000, cupon: 'GIFT_COUPON_ID_POSTRE' },
 };
 const tipoDe = (t) => (TIPOS_TALLER[t] ? t : 'velas');
@@ -47,7 +46,7 @@ const AVISO_ULTIMAS = 3;
 // Pon los 8 últimos caracteres del ID que sale en la página de revisión,
 // por ejemplo: const EXCLUIR = ['xncdrnF5', 'CY4nYGEj'];
 const EXCLUIR = [
-  '8jFjg4d9', // 4 dic 2026: prueba de Mili de la web nueva (bono de cóctel canjeado el 30 ene)
+  '8jFjg4d9', // 4 dic 2026: prueba de Mili de la web nueva
 ];
 // Lo mismo, pero por el código de bono con el que se pagó la reserva (más fácil de copiar sin erratas).
 const EXCLUIR_CODIGOS = ['KARAMA-9QUWEB']; // 4 dic 2026: prueba de Mili
@@ -60,7 +59,7 @@ const EXCLUIR_CODIGOS = ['KARAMA-9QUWEB']; // 4 dic 2026: prueba de Mili
 // extra        → plazas ocupadas que NO han pasado por la web. Puede ser negativo.
 // extraNombre  → (opcional) cómo sale ese extra en el panel de asistentes, ej. 'Colaboración'.
 // cerrada      → true = AGOTADO siempre, cuente lo que cuente.
-// taller       → (opcional) 'recipientes', 'coctel' o 'postre'. Si no se pone, es taller de velas.
+// taller       → (opcional) 'recipientes' o 'postre'. Si no se pone, es taller de velas.
 // precio       → (opcional) precio por plaza en céntimos. Si no se pone, el de su taller (TIPOS_TALLER).
 // bonos        → (opcional) false = no se puede usar bono regalo en esta fecha.
 const TALLERES = {
@@ -180,13 +179,6 @@ const TALLERES = {
     taller: 'recipientes', precio: 5500,
     inicio: '2027-01-23T10:30:00+01:00',
     descripcion: `Sábado 23 de enero, 10:30 a 13:30 (Taller de recipientes) · ${ADDRESS}`,
-    plazas: 15, extra: 0, cerrada: false,
-  },
-  // --- TALLER DE VELA CÓCTEL (45 €) ---
-  coc_ene30: {
-    taller: 'coctel', precio: 4500,
-    inicio: '2027-01-30T17:00:00+01:00',
-    descripcion: `Sábado 30 de enero, 17:00 a 20:00 (Taller de vela cóctel) · ${ADDRESS}`,
     plazas: 15, extra: 0, cerrada: false,
   },
   // --- TALLER DE VELA POSTRE (60 €) ---

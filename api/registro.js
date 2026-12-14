@@ -6,8 +6,8 @@
 // "Karama · Recuperación experiencias" (los 3 correos). Lo de la landing de velas no se toca.
 //
 // Además de lo de siempre (nombre, email, teléfono, personas, fecha) manda:
-//   experiencia  → "taller de vela cóctel" (en minúscula, para usarlo en mitad de una frase en los correos)
-//   taller       → velas | recipientes | coctel | postre
+//   experiencia  → "taller de vela postre" (en minúscula, para usarlo en mitad de una frase en los correos)
+//   taller       → velas | recipientes | postre
 //   enlace_pago  → la página de pago con su taller, fecha y plazas ya elegidos
 //
 // URL del webhook: variable GHL_REGISTRO_WEBHOOK en Vercel.
@@ -61,7 +61,7 @@ module.exports = async (req, res) => {
   const t = key ? TALLERES[key] : null;
   const fechaTxt = esBono ? 'BONO REGALO' : (t ? String(t.descripcion || '').split('·')[0].replace(/\s*\([^)]*\)/g, '').trim() : '');
   const n = TIPOS_TALLER[taller].nombre;
-  const experiencia = n.charAt(0).toLowerCase() + n.slice(1); // "taller de vela cóctel", para usarlo dentro de una frase en los correos
+  const experiencia = n.charAt(0).toLowerCase() + n.slice(1); // "taller de vela postre", para usarlo dentro de una frase en los correos
 
   const q = new URLSearchParams({ taller });
   if (esBono) { q.set('tipo', 'bono'); q.set('bonos', String(personas)); }
