@@ -55,6 +55,7 @@ module.exports = async (req, res) => {
   }
 
   const taller = tipoDe(txt(b.taller, 20));
+  if (TIPOS_TALLER[taller].retirado) return res.status(410).json({ error: 'Este taller ya no está disponible.' });
   const esBono = b.tipo === 'bono';
   const personas = Math.max(1, Math.min(10, parseInt(b.personas, 10) || 1));
   const key = !esBono && TALLERES[b.fechaKey] && tipoDe(TALLERES[b.fechaKey].taller) === taller ? b.fechaKey : '';

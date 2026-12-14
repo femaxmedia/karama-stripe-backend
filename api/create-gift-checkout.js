@@ -82,6 +82,9 @@ module.exports = async (req, res) => {
     const emailOk = typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) ? email.trim().toLowerCase() : undefined;
 
     const bono = BONOS[taller];
+    if (bono && TIPOS_TALLER[taller].retirado) {
+      return res.status(410).json({ error: 'Este taller ya no está disponible.' });
+    }
     // Solo se vende el bono si el cupón de su taller está en Vercel (si no, no se podría generar el código).
     const tipo = bono ? taller : 'velas';
     if (!process.env[TIPOS_TALLER[tipo].cupon]) {

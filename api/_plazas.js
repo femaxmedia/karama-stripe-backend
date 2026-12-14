@@ -28,7 +28,8 @@ const UNIT_AMOUNT = 5000; // precio de una plaza en céntimos (para calcular ree
 const TIPOS_TALLER = {
   velas:       { nombre: 'Taller de velas',       precio: 5000, cupon: 'GIFT_COUPON_ID' },
   recipientes: { nombre: 'Taller de recipientes', precio: 5500, cupon: 'GIFT_COUPON_ID_RECIPIENTES' },
-  coctel:      { nombre: 'Taller de vela cóctel', precio: 4500, cupon: 'GIFT_COUPON_ID_COCTEL' },
+  // coctel: retirado el 14 dic 2026 (ya no se vende ni se reserva). Se mantiene para que el panel y los pedidos de prueba antiguos sigan leyéndose.
+  coctel:      { nombre: 'Taller de vela cóctel', precio: 4500, cupon: 'GIFT_COUPON_ID_COCTEL', retirado: true },
   postre:      { nombre: 'Taller de vela postre', precio: 6000, cupon: 'GIFT_COUPON_ID_POSTRE' },
 };
 const tipoDe = (t) => (TIPOS_TALLER[t] ? t : 'velas');
@@ -180,13 +181,6 @@ const TALLERES = {
     taller: 'recipientes', precio: 5500,
     inicio: '2027-01-23T10:30:00+01:00',
     descripcion: `Sábado 23 de enero, 10:30 a 13:30 (Taller de recipientes) · ${ADDRESS}`,
-    plazas: 15, extra: 0, cerrada: false,
-  },
-  // --- TALLER DE VELA CÓCTEL (45 €) ---
-  coc_ene30: {
-    taller: 'coctel', precio: 4500,
-    inicio: '2027-01-30T17:00:00+01:00',
-    descripcion: `Sábado 30 de enero, 17:00 a 20:00 (Taller de vela cóctel) · ${ADDRESS}`,
     plazas: 15, extra: 0, cerrada: false,
   },
   // --- TALLER DE VELA POSTRE (60 €) ---
