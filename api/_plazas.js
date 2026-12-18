@@ -26,7 +26,7 @@ const UNIT_AMOUNT = 5000; // precio de una plaza en céntimos (para calcular ree
 // correos y el panel. Para añadir un taller nuevo: se añade aquí y sus fechas abajo.
 // cupon → variable de entorno de Vercel con el cupón de Stripe de su bono regalo.
 const TIPOS_TALLER = {
-  velas:       { nombre: 'Taller de velas',       precio: 5000, cupon: 'GIFT_COUPON_ID' },
+  velas:       { nombre: 'Taller de vela arco',   precio: 5000, cupon: 'GIFT_COUPON_ID' },
   recipientes: { nombre: 'Taller de recipientes', precio: 5500, cupon: 'GIFT_COUPON_ID_RECIPIENTES' },
   postre:      { nombre: 'Taller de vela postre', precio: 6000, cupon: 'GIFT_COUPON_ID_POSTRE' },
 };
@@ -59,7 +59,7 @@ const EXCLUIR_CODIGOS = ['KARAMA-9QUWEB']; // 4 dic 2026: prueba de Mili
 // extra        → plazas ocupadas que NO han pasado por la web. Puede ser negativo.
 // extraNombre  → (opcional) cómo sale ese extra en el panel de asistentes, ej. 'Colaboración'.
 // cerrada      → true = AGOTADO siempre, cuente lo que cuente.
-// taller       → (opcional) 'recipientes' o 'postre'. Si no se pone, es taller de velas.
+// taller       → (opcional) 'recipientes' o 'postre'. Si no se pone, es taller de vela arco.
 // precio       → (opcional) precio por plaza en céntimos. Si no se pone, el de su taller (TIPOS_TALLER).
 // bonos        → (opcional) false = no se puede usar bono regalo en esta fecha.
 const TALLERES = {

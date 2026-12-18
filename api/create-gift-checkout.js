@@ -16,8 +16,8 @@ const MAX_QTY = 10;
 // Para hacer una prueba: en Vercel, variable PERMITIR_CODIGOS_EN_BONOS = si → Redeploy.
 // Al terminar, se borra la variable (o se pone no) → Redeploy.
 const PERMITIR_CODIGOS_EN_BONOS = String(process.env.PERMITIR_CODIGOS_EN_BONOS || '').toLowerCase() === 'si';
-const PRODUCT_NAME = 'Abono regalo · Taller de velas Karama Candle';
-const PRODUCT_DESCRIPTION = 'Vale para una plaza en cualquier fecha del taller de velas. Recibirás el código por email para regalarlo.';
+const PRODUCT_NAME = 'Abono regalo · Taller de vela arco Karama Candle';
+const PRODUCT_DESCRIPTION = 'Vale para una plaza en cualquier fecha del taller de vela arco. Recibirás el código por email para regalarlo.';
 
 // Bonos de otros talleres (la landing manda taller: 'recipientes').
 // Nombre y precio de cada taller: api/_plazas.js (TIPOS_TALLER).
