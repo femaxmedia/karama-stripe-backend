@@ -16,7 +16,7 @@ const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 const UNIT_AMOUNT = 5000; // 50,00 € en céntimos. Cámbialo aquí si sube el precio.
 const CURRENCY = 'eur';
 const MAX_QTY = 10; // máximo de plazas que se pueden reservar de una vez
-const PRODUCT_NAME = 'Taller de velas · Karama Candle';
+const PRODUCT_NAME = 'Taller de vela arco · Karama Candle';
 const ADDRESS = 'Unibertsitate Etorbidea, 8, Bilbao';
 
 // Aviso de política de cambios/devoluciones. Sale justo antes del botón de
