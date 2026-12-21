@@ -107,9 +107,6 @@ function urlGracias(returnUrl, tipo) {
   try {
     const u = new URL(returnUrl);
     // Web de anuncios (página de pago /reservar, en karamacandle.com o un subdominio): su propia página de gracias.
-    // Colaboraciones: /xxx-reservar → /xxx-gracias (ej. /glow-charms-reservar → /glow-charms-gracias).
-    const colab = u.pathname.match(/^\/([a-z0-9-]+)-reservar\/?$/);
-    if (colab && /(^|\.)karamacandle\.com$/.test(u.hostname)) return `${u.origin}/${colab[1]}-gracias?tipo=${tipo}&sid={CHECKOUT_SESSION_ID}`;
     if (/^\/reservar/.test(u.pathname) && /(^|\.)karamacandle\.com$/.test(u.hostname)) return `${u.origin}/gracias-experiencia?tipo=${tipo}&sid={CHECKOUT_SESSION_ID}`;
     if (GRACIAS_HOSTS.includes(u.hostname)) return `${u.origin}/gracias?tipo=${tipo}&sid={CHECKOUT_SESSION_ID}`;
   } catch (e) {}

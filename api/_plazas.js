@@ -29,9 +29,8 @@ const TIPOS_TALLER = {
   velas:       { nombre: 'Taller de vela arco',   precio: 5000, cupon: 'GIFT_COUPON_ID' },
   recipientes: { nombre: 'Taller de recipientes', precio: 5500, cupon: 'GIFT_COUPON_ID_RECIPIENTES' },
   postre:      { nombre: 'Taller de vela postre', precio: 6000, cupon: 'GIFT_COUPON_ID_POSTRE' },
-  // Colaboración con Pozik: sin bono regalo (cupon vacío) y sin cambios ni devoluciones.
-  // PENDIENTE: precio real (lo confirma Karama). 0 = todavía no se puede pagar.
-  glow:        { nombre: 'Glow & Charms Experience', precio: 0, cupon: '', sinCambios: true },
+  // Glow & Charms (con Pozik): sin bono regalo (cupon vacío) y sin cambios ni devoluciones.
+  glow:        { nombre: 'Glow & Charms Experience', precio: 6000, cupon: '', sinCambios: true },
 };
 const tipoDe = (t) => (TIPOS_TALLER[t] ? t : 'velas');
 // Cupones de bono antiguos (del 100 %), cuyos códigos ya vendidos siguen valiendo
@@ -165,13 +164,12 @@ const TALLERES = {
     descripcion: `Domingo 24 de enero, 11:00 a 14:00 · ${ADDRESS}`,
     plazas: 18, extra: 0, cerrada: false,
   },
-  // --- GLOW & CHARMS EXPERIENCE by Pozik x Karama Candle (colaboración) ---
-  // PENDIENTE de Karama: plazas (aforo). Mientras el precio sea 0, la fecha sale cerrada.
+  // --- GLOW & CHARMS EXPERIENCE (60 €) · página /glow-charms-experience de karamacandle.com ---
   glow_ene16: {
     taller: 'glow', bonos: false,
     inicio: '2027-01-16T11:00:00+01:00',
-    descripcion: `Sábado 16 de enero, 11:00 a 13:30 (Glow & Charms by Pozik) · ${ADDRESS}`,
-    plazas: 15, extra: 0, cerrada: false,
+    descripcion: `Sábado 16 de enero, 11:00 a 13:30 · ${ADDRESS}`,
+    plazas: 18, extra: 0, cerrada: false,
   },
   // --- TALLER DE RECIPIENTES (55 €) ---
   rec_nov28: {
