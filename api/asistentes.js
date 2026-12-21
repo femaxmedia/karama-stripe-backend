@@ -24,6 +24,8 @@ function etiquetaFecha(k) {
 }
 
 const tallerDe = (k) => TALLERES[k].taller || 'velas';
+// Nombre de la pestaña: «Taller de velas…» o, si no es un taller, el nombre tal cual (p. ej. Glow & Charms Experience).
+const PESTANA = (t) => (/^Taller de /.test(TIPOS_TALLER[t].nombre) ? 'Taller de ' + NOMBRE_TALLER[t].toLowerCase() : TIPOS_TALLER[t].nombre);
 const NOMBRE_TALLER = Object.fromEntries(Object.keys(TIPOS_TALLER).map((t) => [t, TIPOS_TALLER[t].nombre.replace('Taller de ', '').replace(/^./, (c) => c.toUpperCase())]));
 
 function etiquetaCorta(k) {
@@ -67,7 +69,7 @@ module.exports = async (req, res) => {
     const clave = encodeURIComponent(q.clave);
     const tabs = Object.keys(NOMBRE_TALLER).map((t) => {
       const n = fechas.filter((k) => tallerDe(k) === t).length;
-      return `<a class="tab${t === taller ? ' on' : ''}" href="?clave=${clave}&taller=${t}">Taller de ${NOMBRE_TALLER[t].toLowerCase()}<small>${n} fecha${n === 1 ? '' : 's'}</small></a>`;
+      return `<a class="tab${t === taller ? ' on' : ''}" href="?clave=${clave}&taller=${t}">${esc(PESTANA(t))}<small>${n} fecha${n === 1 ? '' : 's'}</small></a>`;
     }).join('');
     const hora = new Date().toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' });
 
@@ -77,7 +79,7 @@ module.exports = async (req, res) => {
         <span class="chip-n">${porFecha[k].total} pers.</span>
       </a>`).join('');
 
-    let cuerpo = `<p class="vacio">No hay talleres de ${NOMBRE_TALLER[taller].toLowerCase()} próximos.</p>`;
+    let cuerpo = `<p class="vacio">No hay fechas próximas de ${esc(PESTANA(taller))}.</p>`;
     if (sel) {
       const d = porFecha[sel];
       const lista = d.reservas.map((r) => {
