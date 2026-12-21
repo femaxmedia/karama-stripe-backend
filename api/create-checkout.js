@@ -22,6 +22,7 @@ const ADDRESS = 'Unibertsitate Etorbidea, 8, Bilbao';
 // Aviso de política de cambios/devoluciones. Sale justo antes del botón de
 // pagar, en la propia pantalla de Stripe. Para cambiar el texto, solo hay
 // que editar esta línea.
+const NO_CHANGES_TEXT = 'No se admiten cambios ni devoluciones.'; // talleres con sinCambios (colaboraciones)
 const NO_REFUNDS_TEXT = 'No se realizan reembolsos por cancelaciones voluntarias. Puedes cambiar la fecha avisándonos con un mínimo de 7 días de antelación (sujeto a disponibilidad) o ceder tu plaza a otra persona avisándonos antes.';
 
 // --- Fechas y plazas ---
@@ -88,7 +89,8 @@ module.exports = async (req, res) => {
     }
 
     // Fecha cerrada o ya pasada: se responde al momento, sin consultar Stripe.
-    if (taller.cerrada || Date.now() >= Date.parse(taller.inicio)) {
+    const precioPlaza = taller.precio || TIPOS_TALLER[tipoDe(taller.taller)].precio;
+    if (taller.cerrada || !precioPlaza || Date.now() >= Date.parse(taller.inicio)) {
       return res.status(409).json({ error: 'Esta fecha se ha agotado. Elige otra fecha.', quedan: 0 });
     }
 
@@ -109,7 +111,7 @@ module.exports = async (req, res) => {
       // 2 o más plazas un solo código dejaría todas a 0 €. Para usar varios códigos, una reserva por código.
       allow_promotion_codes: taller.bonos !== false && qty === 1,
       custom_text: {
-        submit: { message: NO_REFUNDS_TEXT },
+        submit: { message: TIPOS_TALLER[tipoDe(taller.taller)].sinCambios ? NO_CHANGES_TEXT : NO_REFUNDS_TEXT },
       },
       line_items: [
         {
@@ -119,7 +121,7 @@ module.exports = async (req, res) => {
               name: `${nombreTaller(taller.taller)} · Karama Candle`,
               description: taller.descripcion,
             },
-            unit_amount: taller.precio || TIPOS_TALLER[tipoDe(taller.taller)].precio || UNIT_AMOUNT,
+            unit_amount: precioPlaza,
           },
           quantity: qty,
         },
