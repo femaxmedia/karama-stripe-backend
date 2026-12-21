@@ -22,10 +22,15 @@ const PAGO_URL = process.env.PAGO_URL || 'https://karamacandle.com/reservar';
 const SHEET_URL = process.env.REGISTRO_SHEET_URL || '';
 const SHEET_CLAVE = process.env.REGISTRO_SHEET_CLAVE || '';
 // La página de pago está en la misma web que el formulario (si es de karamacandle.com).
-function pagoDe(pagina) {
-  try { const u = new URL(pagina); if (/(^|\.)karamacandle\.com$/.test(u.hostname)) return u.origin + '/reservar'; } catch (e) {}
-  return PAGO_URL;
+// Las colaboraciones tienen su propia landing, pago y gracias (ej. /glow-charms → /glow-charms-reservar).
+const PAGO_PROPIO = { glow: '/glow-charms-reservar' };
+function pagoDe(pagina, taller) {
+  const ruta = PAGO_PROPIO[taller] || '/reservar';
+  try { const u = new URL(pagina); if (/(^|\.)karamacandle\.com$/.test(u.hostname)) return u.origin + ruta; } catch (e) {}
+  return PAGO_PROPIO[taller] ? 'https://karamacandle.com' + ruta : PAGO_URL;
 }
+// Cada colaboración puede ir a su propio workflow de GHL (sus propios correos). Si no está puesto, va al general.
+const WEBHOOK_PROPIO = { glow: process.env.GHL_REGISTRO_WEBHOOK_GLOW || '' };
 
 const txt = (v, max = 120) => String(v == null ? '' : v).trim().slice(0, max);
 
@@ -61,12 +66,12 @@ module.exports = async (req, res) => {
   const t = key ? TALLERES[key] : null;
   const fechaTxt = esBono ? 'BONO REGALO' : (t ? String(t.descripcion || '').split('·')[0].replace(/\s*\([^)]*\)/g, '').trim() : '');
   const n = TIPOS_TALLER[taller].nombre;
-  const experiencia = n.charAt(0).toLowerCase() + n.slice(1); // "taller de vela postre", para usarlo dentro de una frase en los correos
+  const experiencia = /^Taller/.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : n; // "taller de vela postre", para usarlo dentro de una frase en los correos
 
   const q = new URLSearchParams({ taller });
   if (esBono) { q.set('tipo', 'bono'); q.set('bonos', String(personas)); }
   else { if (key) q.set('fecha', key); q.set('plazas', String(personas)); }
-  const enlace = pagoDe(b.pagina) + '?' + q.toString();
+  const enlace = pagoDe(b.pagina, taller) + '?' + q.toString();
 
   const partes = nombre.split(/\s+/);
   const payload = {
@@ -95,13 +100,14 @@ module.exports = async (req, res) => {
       tipo: payload.tipo, fecha: fechaTxt, fecha_key: payload.fecha_key, personas, importe: payload.precio * personas, origen: payload.origen, pagina: payload.pagina }),
   }).catch((err) => console.error('Hoja de experiencias (registro):', err.message)) : Promise.resolve();
 
-  if (!GHL_WEBHOOK) {
+  const webhook = WEBHOOK_PROPIO[taller] || GHL_WEBHOOK;
+  if (!webhook) {
     await hoja;
     console.error('Falta GHL_REGISTRO_WEBHOOK en Vercel: el registro no se manda a GHL.');
     return res.status(200).json({ ok: true, enlace, ghl: false });
   }
   try {
-    const r = await fetch(GHL_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const r = await fetch(webhook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     if (!r.ok) console.error('GHL registro respondió', r.status, await r.text().catch(() => ''));
   } catch (err) {
     console.error('No se pudo avisar a GHL del registro:', err);

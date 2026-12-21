@@ -37,7 +37,7 @@ async function marcarPagadoExperiencias(session) {
   const c = session.customer_details || {};
   if (!url || !c.email) return;
   // Solo compras hechas desde la web de anuncios (/reservar → /gracias-experiencia); las de la web y landings antiguas no entran.
-  if (!/\/gracias-experiencia/.test(session.success_url || '')) return;
+  if (!/\/(gracias-experiencia|[a-z0-9-]+-gracias)\?/.test(session.success_url || '')) return;
   const esBono = m.type === 'gift_voucher';
   const t = TALLERES[m.date_key];
   try {
@@ -301,7 +301,7 @@ async function sendGiftEmail(toEmail, codes, expiresAt, taller) {
 }
 
 async function sendBookingThanksEmail(toEmail, { dateDescription, quantity, taller }) {
-  const nombreDelTaller = 'el ' + nombreTaller(taller).replace(/^Taller/, 'taller');
+  const nombreDelTaller = /^Taller/.test(nombreTaller(taller)) ? 'el ' + nombreTaller(taller).replace(/^Taller/, 'taller') : 'la ' + nombreTaller(taller);
   const plazasText = quantity > 1 ? `${quantity} plazas` : '1 plaza';
 
   const body = `
@@ -320,7 +320,7 @@ async function sendBookingThanksEmail(toEmail, { dateDescription, quantity, tall
       </tr>
     </table>
     <p class="text-ink-soft" style="margin:0 0 22px; font-size:14.5px; line-height:1.55; color:${COLOR_INK_SOFT};">
-      Te esperamos en Unibertsitate Etorbidea, 8, Bilbao. Si necesitas cambiar algo de tu reserva, escríbenos a
+      Te esperamos en Unibertsitate Etorbidea, 8, Bilbao. ${TIPOS_TALLER[tipoDe(taller)].sinCambios ? 'Si tienes cualquier duda, escríbenos a' : 'Si necesitas cambiar algo de tu reserva, escríbenos a'}
       <strong>karamacandle@gmail.com</strong> y te ayudamos encantadas.
     </p>
     <p class="text-ink" style="margin:0; font-family:Georgia,serif; font-size:15px; color:${COLOR_INK};">
