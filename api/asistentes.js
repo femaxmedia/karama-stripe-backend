@@ -30,7 +30,11 @@ const NOMBRE_TALLER = Object.fromEntries(Object.keys(TIPOS_TALLER).map((t) => [t
 
 function etiquetaCorta(k) {
   const m = TALLERES[k].descripcion.match(/^(\S+)\s+(\d+) de (\p{L}+)/u);
-  return m ? `${m[1].slice(0, 3)} ${m[2]} ${m[3].slice(0, 3)}` : k;
+  if (!m) return k;
+  // Dos turnos el mismo día del mismo taller: se añade la hora para distinguirlos.
+  const dia = TALLERES[k].inicio.slice(0, 10);
+  const doble = Object.keys(TALLERES).some((o) => o !== k && tallerDe(o) === tallerDe(k) && TALLERES[o].inicio.slice(0, 10) === dia);
+  return `${m[1].slice(0, 3)} ${m[2]} ${m[3].slice(0, 3)}${doble ? ' · ' + TALLERES[k].inicio.slice(11, 16) : ''}`;
 }
 
 module.exports = async (req, res) => {

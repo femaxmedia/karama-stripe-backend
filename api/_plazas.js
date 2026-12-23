@@ -164,6 +164,58 @@ const TALLERES = {
     descripcion: `Domingo 24 de enero, 11:00 a 14:00 · ${ADDRESS}`,
     plazas: 18, extra: 0, cerrada: false,
   },
+  // --- FEBRERO 2027 --- (los días 20 y 27 hay dos turnos: m = mañana, t = tarde; en Stripe, fecha_nueva con la clave exacta)
+  // Pendientes de abrir: domingo 21 (recipientes) y domingo 28 (vela postre).
+  feb05: {
+    inicio: '2027-02-05T17:00:00+01:00',
+    descripcion: `Viernes 5 de febrero, 17:00 a 20:00 · ${ADDRESS}`,
+    plazas: 18, extra: 0, cerrada: false,
+  },
+  feb06: {
+    inicio: '2027-02-06T17:00:00+01:00',
+    descripcion: `Sábado 6 de febrero, 17:00 a 20:00 · ${ADDRESS}`,
+    plazas: 18, extra: 0, cerrada: false,
+  },
+  feb07: {
+    inicio: '2027-02-07T10:30:00+01:00',
+    descripcion: `Domingo 7 de febrero, 10:30 a 13:30 · ${ADDRESS}`,
+    plazas: 18, extra: 0, cerrada: false,
+  },
+  feb13: {
+    inicio: '2027-02-13T10:30:00+01:00',
+    descripcion: `Sábado 13 de febrero, 10:30 a 13:30 · ${ADDRESS}`,
+    plazas: 18, extra: 0, cerrada: false,
+  },
+  feb19: {
+    inicio: '2027-02-19T17:00:00+01:00',
+    descripcion: `Viernes 19 de febrero, 17:00 a 20:00 · ${ADDRESS}`,
+    plazas: 18, extra: 0, cerrada: false,
+  },
+  feb20m: {
+    inicio: '2027-02-20T10:30:00+01:00',
+    descripcion: `Sábado 20 de febrero, 10:30 a 13:30 · ${ADDRESS}`,
+    plazas: 18, extra: 0, cerrada: false,
+  },
+  feb20t: {
+    inicio: '2027-02-20T17:00:00+01:00',
+    descripcion: `Sábado 20 de febrero, 17:00 a 20:00 · ${ADDRESS}`,
+    plazas: 18, extra: 0, cerrada: false,
+  },
+  feb26: {
+    inicio: '2027-02-26T17:00:00+01:00',
+    descripcion: `Viernes 26 de febrero, 17:00 a 20:00 · ${ADDRESS}`,
+    plazas: 18, extra: 0, cerrada: false,
+  },
+  feb27m: {
+    inicio: '2027-02-27T10:30:00+01:00',
+    descripcion: `Sábado 27 de febrero, 10:30 a 13:30 · ${ADDRESS}`,
+    plazas: 18, extra: 0, cerrada: false,
+  },
+  feb27t: {
+    inicio: '2027-02-27T17:00:00+01:00',
+    descripcion: `Sábado 27 de febrero, 17:00 a 20:00 · ${ADDRESS}`,
+    plazas: 18, extra: 0, cerrada: false,
+  },
   // --- GLOW & CHARMS EXPERIENCE (60 €) · página /glow-charms-experience de karamacandle.com ---
   glow_ene16: {
     taller: 'glow', bonos: false,
