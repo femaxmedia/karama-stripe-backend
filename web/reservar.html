@@ -1,0 +1,343 @@
+<!-- KARAMA · Página de PAGO de la web de anuncios (karamacandle.com/reservar) · mismo estilo que la página de pago de la landing de velas.
+     Pegar en un bloque de Código personalizado de GoHighLevel (sección a ancho completo, sin márgenes).
+     Sirve para las 3 experiencias: /reservar?taller=velas|recipientes|postre&fecha=pos_ene31&plazas=2  (bono: &tipo=bono&bonos=1)
+     Fechas, precios y plazas salen solos del servidor (api/plazas): para añadir fechas solo se toca api/_plazas.js. -->
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bodoni+Moda:ital,wght@1,400..700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+#kp-full-bleed{--ink:#2E2622;--ink-soft:#4A3F39;--paper:#FDF8F3;--white:#FFFFFF;--blush:#F3D8CF;--blush-deep:#E7BCAC;--line:rgba(46,38,34,0.14);--line-light:rgba(243,216,207,0.28);--stone:#8C7C77;--muted:#d9c3b8;
+  position:relative;width:100vw;left:50%;right:50%;margin-left:-50vw;margin-right:-50vw;overflow-x:hidden;background:var(--paper);font-family:'Inter',sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#kp-full-bleed *{box-sizing:border-box;margin:0;padding:0}
+#kp-full-bleed [hidden]{display:none!important}
+#kp-full-bleed img{max-width:100%;display:block}
+#kp-full-bleed a{color:inherit;text-decoration:none}
+#kp-full-bleed .wrap{max-width:1120px;margin:0 auto;padding:0 40px}
+#kp-full-bleed .kp-header{background:var(--ink);border-bottom:1px solid var(--line-light)}
+#kp-full-bleed .kp-nav{max-width:1120px;margin:0 auto;padding:0 40px;height:80px;display:flex;align-items:center;justify-content:center}
+#kp-full-bleed .kp-nav img{height:40px;width:auto}
+#kp-full-bleed .kp-hero{background:var(--ink);color:var(--blush);padding:56px 0 150px;text-align:center}
+#kp-full-bleed .kp-eyebrow{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+#kp-full-bleed .kp-title{font-family:'Archivo Black','Arial Black',sans-serif;text-transform:uppercase;white-space:nowrap;font-size:clamp(30px,7vw,88px);line-height:1;letter-spacing:-.01em}
+#kp-full-bleed .kp-exps{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:30px}
+#kp-full-bleed .kp-exps button{min-height:42px;padding:0 18px;border-radius:100px;border:1px solid var(--line-light);background:transparent;color:var(--blush);font:700 13px 'Inter',sans-serif;letter-spacing:.02em;cursor:pointer;transition:background .18s ease}
+#kp-full-bleed .kp-exps button:hover{background:rgba(243,216,207,.08)}
+#kp-full-bleed .kp-exps button[aria-pressed="true"]{background:var(--blush);color:var(--ink);border-color:var(--blush)}
+#kp-full-bleed .kp-cards-section{padding:0 0 70px}
+#kp-full-bleed .kp-cards{display:grid;grid-template-columns:1fr 1fr;gap:22px;max-width:940px;margin:-72px auto 0;position:relative;z-index:2}
+#kp-full-bleed .kp-card{border-radius:16px;padding:34px 30px 28px;display:flex;flex-direction:column;background:var(--white);border:1px solid var(--line);box-shadow:0 18px 50px rgba(46,38,34,.10)}
+#kp-full-bleed .kp-card-focus{outline:3px solid var(--blush-deep);outline-offset:4px}
+#kp-full-bleed .kp-card.featured{background:#3A302B;color:var(--blush);border-color:rgba(243,216,207,.18);box-shadow:0 18px 50px rgba(0,0,0,.25)}
+#kp-full-bleed .kp-tag{align-self:flex-start;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:6px 12px;border-radius:100px;background:var(--blush);color:var(--ink);margin-bottom:16px}
+#kp-full-bleed .kp-card:not(.featured) .kp-tag{background:var(--ink);color:var(--blush)}
+#kp-full-bleed .kp-name{font-family:'Archivo Black','Arial Black',sans-serif;text-transform:uppercase;font-size:22px;line-height:1.1;margin-bottom:6px}
+#kp-full-bleed .kp-desc{font-size:13.5px;line-height:1.5;color:var(--stone);margin-bottom:18px}
+#kp-full-bleed .featured .kp-desc{color:var(--muted)}
+#kp-full-bleed .kp-price{display:flex;align-items:baseline;gap:8px;margin-bottom:16px}
+#kp-full-bleed .kp-price-now{font-family:'Archivo Black','Arial Black',sans-serif;font-size:44px;line-height:1}
+#kp-full-bleed .kp-price-suffix{font-size:13px;color:var(--stone)}
+#kp-full-bleed .featured .kp-price-suffix{color:var(--muted)}
+#kp-full-bleed .kp-feats{list-style:none;flex:1;display:flex;flex-direction:column;justify-content:space-between;margin-bottom:18px}
+#kp-full-bleed .kp-feats li{font-size:13.5px;padding:9px 0 9px 20px;position:relative;border-top:1px solid var(--line)}
+#kp-full-bleed .featured .kp-feats li{border-top-color:rgba(243,216,207,.16)}
+#kp-full-bleed .kp-feats li:first-child{border-top:none}
+#kp-full-bleed .kp-feats li::before{content:'—';position:absolute;left:0;color:var(--ink-soft)}
+#kp-full-bleed .featured .kp-feats li::before{color:var(--blush)}
+#kp-full-bleed .kp-meta{font-size:11.5px;color:var(--stone);margin-bottom:14px}
+#kp-full-bleed .featured .kp-meta{color:var(--muted)}
+#kp-full-bleed .kp-label{font-size:12.5px;font-weight:600;opacity:.8;margin-bottom:7px;display:block}
+#kp-full-bleed .kp-select{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(243,216,207,.28);border-radius:12px;color:var(--white);font-family:'Inter',sans-serif;font-weight:700;font-size:14px;padding:12px 38px 12px 14px;appearance:none;-webkit-appearance:none;cursor:pointer;outline:none;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'><path d='M1 1L7 7L13 1' stroke='%23F3D8CF' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");background-repeat:no-repeat;background-position:right 14px center}
+#kp-full-bleed .kp-select:focus{border-color:var(--blush)}
+#kp-full-bleed .kp-select option{color:#1a1a1a}
+#kp-full-bleed .kp-date{margin-bottom:14px}
+#kp-full-bleed .kp-nodates{font-size:13px;line-height:1.5;color:var(--muted);border:1px dashed rgba(243,216,207,.35);border-radius:12px;padding:12px 14px}
+#kp-full-bleed .kp-left{font-size:12px;font-weight:700;color:var(--blush-deep);margin-top:8px}
+#kp-full-bleed .kp-qty{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+#kp-full-bleed .featured .kp-qty{border-top-color:rgba(243,216,207,.16)}
+#kp-full-bleed .kp-qty-label{font-size:13px;font-weight:600}
+#kp-full-bleed .kp-stepper{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:100px;padding:4px}
+#kp-full-bleed .featured .kp-stepper{border-color:rgba(243,216,207,.28)}
+#kp-full-bleed .kp-qbtn{width:32px;height:32px;border-radius:50%;border:none;cursor:pointer;background:var(--blush);color:var(--ink);font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center}
+#kp-full-bleed .kp-qbtn:disabled{opacity:.35;cursor:default}
+#kp-full-bleed .kp-qval{min-width:28px;text-align:center;font-weight:800;font-size:15px}
+#kp-full-bleed .kp-total{display:flex;align-items:baseline;justify-content:space-between;padding:4px 0 16px}
+#kp-full-bleed .kp-total-label{font-size:13px;font-weight:600}
+#kp-full-bleed .kp-total-amount{font-family:'Archivo Black','Arial Black',sans-serif;font-size:26px}
+#kp-full-bleed .kp-btn{display:flex;align-items:center;justify-content:center;width:100%;font-family:'Inter',sans-serif;font-weight:800;font-size:13px;letter-spacing:.07em;text-transform:uppercase;padding:16px 22px;border-radius:100px;border:none;cursor:pointer;transition:transform .18s ease,background .18s ease}
+#kp-full-bleed .kp-btn:hover{transform:translateY(-2px)}
+#kp-full-bleed .kp-btn:disabled{opacity:.6;cursor:default;transform:none}
+#kp-full-bleed .kp-btn-blush{background:var(--blush);color:var(--ink)}
+#kp-full-bleed .kp-btn-blush:hover{background:var(--blush-deep)}
+#kp-full-bleed .kp-btn-ink{background:var(--ink);color:var(--blush)}
+#kp-full-bleed .kp-btn-ink:hover{background:var(--ink-soft)}
+#kp-full-bleed .kp-err{font-size:12.5px;font-weight:600;line-height:1.45;border-radius:10px;padding:9px 12px;margin-bottom:12px;background:#FBE9E4;color:#8A3B2B}
+#kp-full-bleed .kp-hint{font-size:11.5px;line-height:1.45;text-align:center;color:var(--stone);margin-top:12px}
+#kp-full-bleed .featured .kp-hint{color:var(--muted)}
+#kp-full-bleed .kp-policy{font-size:11px;line-height:1.45;text-align:center;color:var(--stone);opacity:.85;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+#kp-full-bleed .featured .kp-policy{color:var(--muted);border-top-color:rgba(243,216,207,.16)}
+#kp-full-bleed .kp-trust{max-width:940px;margin:34px auto 0;display:flex;justify-content:center;flex-wrap:wrap;gap:10px 28px;font-size:13px;color:var(--stone)}
+#kp-full-bleed .kp-trust span{display:inline-flex;align-items:center;gap:8px}
+#kp-full-bleed .kp-trust svg{flex:none}
+#kp-full-bleed .kp-footer{background:var(--ink);color:var(--muted);text-align:center;font-size:12px;padding:22px 20px}
+@media (max-width:900px){
+  #kp-full-bleed .wrap,#kp-full-bleed .kp-nav{padding:0 22px}
+  #kp-full-bleed .kp-nav{height:70px}
+  #kp-full-bleed .kp-nav img{height:34px}
+  #kp-full-bleed .kp-hero{padding:40px 0 110px}
+  #kp-full-bleed .kp-exps{gap:6px;margin-top:24px}
+  #kp-full-bleed .kp-exps button{min-height:38px;padding:0 13px;font-size:12.5px}
+  #kp-full-bleed .kp-cards{grid-template-columns:1fr;max-width:480px;margin-top:-60px}
+  #kp-full-bleed .kp-card{padding:30px 22px 24px}
+}
+
+/* ===== Colores de la web nueva (crema, rosa y terracota) ===== */
+#kp-full-bleed .kp-header{background:rgba(253,248,243,.95);border-bottom:1px solid rgba(46,38,34,.10)}
+#kp-full-bleed .kp-nav img{height:38px}
+#kp-full-bleed .kp-hero{background:transparent;color:var(--ink);padding:24px 24px 0}
+#kp-full-bleed .kp-hero>.wrap{max-width:1232px;background:var(--blush);border-radius:28px;padding:54px 40px 140px}
+#kp-full-bleed .kp-eyebrow{display:inline-block;padding:7px 14px;border-radius:999px;background:var(--paper);color:var(--ink);font-size:12px;letter-spacing:.12em}
+#kp-full-bleed .kp-title{color:var(--ink);font-size:clamp(34px,6.4vw,80px);line-height:.95}
+#kp-full-bleed .kp-title em{font-family:'Bodoni Moda',serif;font-style:italic;font-weight:500;text-transform:none;color:#B97A6B;font-size:1.08em;letter-spacing:-.02em}
+#kp-full-bleed .kp-exps button{border:1.5px solid rgba(46,38,34,.25);color:var(--ink);background:rgba(253,248,243,.55)}
+#kp-full-bleed .kp-exps button:hover{background:var(--paper)}
+#kp-full-bleed .kp-exps button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#kp-full-bleed .kp-cards{margin-top:-96px}
+#kp-full-bleed .kp-card{border-radius:24px;border:1px solid rgba(46,38,34,.10);box-shadow:0 14px 40px rgba(46,38,34,.08)}
+#kp-full-bleed .kp-card.featured{background:var(--white);color:var(--ink);border-color:rgba(46,38,34,.10);box-shadow:0 18px 50px rgba(46,38,34,.12)}
+#kp-full-bleed .kp-card:not(.featured){background:#FBEDE7}
+#kp-full-bleed .kp-tag,#kp-full-bleed .kp-card:not(.featured) .kp-tag{background:var(--blush);color:var(--ink)}
+#kp-full-bleed .kp-card:not(.featured) .kp-tag{background:var(--paper)}
+#kp-full-bleed .featured .kp-desc,#kp-full-bleed .kp-desc{color:var(--ink-soft)}
+#kp-full-bleed .featured .kp-price-suffix,#kp-full-bleed .featured .kp-meta{color:var(--ink-soft)}
+#kp-full-bleed .featured .kp-feats li{border-top-color:var(--line)}
+#kp-full-bleed .featured .kp-feats li::before,#kp-full-bleed .kp-feats li::before{color:#B97A6B}
+#kp-full-bleed .kp-select{background-color:var(--paper);border:1.5px solid rgba(46,38,34,.16);color:var(--ink);
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'><path d='M1 1L7 7L13 1' stroke='%232E2622' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>")}
+#kp-full-bleed .kp-select:focus{border-color:var(--ink)}
+#kp-full-bleed .kp-nodates{color:var(--ink-soft);border-color:rgba(46,38,34,.25);background:var(--paper)}
+#kp-full-bleed .kp-left{color:#B97A6B}
+#kp-full-bleed .featured .kp-qty{border-top-color:var(--line)}
+#kp-full-bleed .featured .kp-stepper{border-color:rgba(46,38,34,.18)}
+#kp-full-bleed .kp-btn{border-radius:999px;font-size:14px;letter-spacing:.06em;padding:18px 22px}
+#kp-full-bleed .kp-btn-blush,#kp-full-bleed .kp-btn-ink{background:var(--ink);color:var(--paper)}
+#kp-full-bleed .kp-btn-blush:hover,#kp-full-bleed .kp-btn-ink:hover{background:var(--ink-soft)}
+#kp-full-bleed .featured .kp-hint,#kp-full-bleed .kp-hint,#kp-full-bleed .featured .kp-policy,#kp-full-bleed .kp-policy{color:var(--ink-soft)}
+#kp-full-bleed .featured .kp-policy{border-top-color:var(--line)}
+#kp-full-bleed .kp-trust{color:var(--ink-soft)}
+#kp-full-bleed .kp-footer{background:transparent;color:var(--ink-soft);border-top:1px solid rgba(46,38,34,.10);letter-spacing:.08em;text-transform:uppercase;font-size:11.5px}
+#kp-full-bleed .kp-card-focus{outline:3px solid #B97A6B}
+@media (max-width:900px){
+  #kp-full-bleed .kp-hero{padding:14px 14px 0}
+  #kp-full-bleed .kp-hero>.wrap{padding:36px 18px 104px;border-radius:24px}
+  #kp-full-bleed .kp-title{white-space:normal}
+  #kp-full-bleed .kp-cards{margin-top:-76px}
+}
+</style>
+<div id="kp-full-bleed">
+<header class="kp-header"><div class="kp-nav"><img src="data:image/webp;base64,UklGRlQVAABXRUJQVlA4TEgVAAAvP4EZEFXhlfZfuWQ3fRdiQ+/1/63dbbYv4FyF7v9SXNV7rfWt7+vd1TvT38yMEdsRM0O6zDEzp+ekZmYKHYlZyszMDCuYqsMQGabaPNGIzMwMWx0b2zhlZl/EmNkO2WJFZmZsMy3TRIY5Y2ZmZotmm5lpos/M7JDZvoGpM5GZsnFEV+DoRKJtDpmmHIqZmUKHzG0Wq+tkp83M9oSCPoE4dbWZmTET0w0o7H3MdnSqBJHxBsSsLmcMYk2V2Y5dIjPDQImLdiTJrm1lEZwzVTV7obXmHyOuFdceXKfcSJIkSTIO5r/MLMFLxTCz5+vsygxVjZEAAQDZRvc/27Zt27Zt27Zt27b+Z9u2bVuRBdl22zZ74ZIOgEUgASr/kHfST+CLIT3Q30zjYquQuEl9ATyQXpNeaaG6pXzKwitlFBcWgZYBjqUCUEBL+Dqy5gwjtQOPRtbTDl1BAlrNsgJQPpIOSymiUi4wsNxhkw1pJQCP5RtWts4+nkECa2UC3vvgzgPgJH0IuQAJKR/0W+UgzhwjZOl1HPSMwk6ewXFBkurvhqD9FPTn8WIQd2iQIxRQkQpcATliLlCyP2dggGUV8C07L3kMkGwXpLyPrTr7w4WK8c5AqRZVwNcYxGYs5TdIuMrOK8tcuBGbLPI5qwB0C2/YuIADlILdZxOAjsERcQEHpY58KkKbsmcoXMABWEM/y6QZrVzAgfq7APVjLtzcOjSlKOFVcoy5gFN7/oIFVNQIIOESJskFnOo7dGhHTQDIjewbFi7gnCjl1CKgI9fMBRyxMEE2FwGp37fzNxIXcDJ3QqjzT1lM7Rk4F3BEqSIfA6UX11eqzv7eeikvddx61edAGrTSrZcSRmQh9VvqK5kB14d9Pf9jQIWnHUvmCwwHxgAyIOXAot3QJlN7/se0b6Y4g2hrMqo6A8nOoR0DiCGrpvwHqAcUkUWI5xqJHVOTNfH94EXjROjKwYHUGxoqOVGLoSoZKbbo7PtoDbGv2z4/w+iNr4ZaMurMvuCirp0c0gFtVP2U3aQNi1lZzUv+6u+GYFnPj6a9tlSpwBbKPtJe0v/APKSHVKF9/HaIcd3resgMEU6kPtAwSDRV2kgJJbCQI8o4vMSQ+JZRF8LEOHn78M2QqDQ/Q0a1FF8iaXLEXbP+c1CtN0hzqFYmZbcIuQTWipuYze6DeSmnhRRAFyGbsE3JaezQ0X5wVjZjj0udcy510C/g7Jpph2OjabiUNGSTxMhe4o76Xvfn/ArdWnsGe80wDeho+TOhvdTV77ZozW9vnbIBuA+4lJxLwGrt10M2VISEH5EB3fbOOalAcKmTAlDtUcXLeSmih9PnD8mnbVetV3BpgB5AMrGwxbDv5w8YlOLiYfVSg0EKNbxky5vF74NuXXnm65ECTKHLReAdsgW9iqUkzB6S+CkS12gPIydO7hc2MlzKzhI3ZrrAvEFIlnPQX6qG5iiYoy51cmvOhVD+b032fGHdI+KiWCynqVMbHsrQYwy6kWb2y2Bos0AtAsdpM6w9QzZtoYMZlzoJkwLFo2TuBFFTpJ/OhUrWA1DezE8jNjloX7sLUMCQkELvJ1+aeU+4uxerRNUL+g7NFmdolrLnH5Q1ozaQXXKO6rJYT/fkwYWzebz47nRkTQK0DVU7fE7aJVC6SLiEnco5alE74xM6nyLPiWQivIqUn4rSUYBZFcQEevqs/S5+5Mfe1eRkxcA50i+nduFP7T3CUlBLp5yd12vWZ1Bsztjgw4sj3SPIgW56pd9afldFAwOw+d+Dj0wq5/T0MQCKSM6ws6kXdB4zSqsjjrxmqAOJdyDTqN0ckOS8k/AAj15c8wO2Pyu05gY5aTK5YVOLOIPoc9IgspPgw2eeZeT0jUnt+QeZtsrieXyKuKMe73wHVQ9kvGGTUK22vQXyIBiJSfV3w7+CIuwAb3mYI1T9v7/QruC9WzObQ2XvTKo+fgalriv0QTldhFycYQulwIkRqgGLuWi7erl3rTkfgmgY6CerEWDRj80cYVmQleDDRS8kHulDCJ0oUybeOidt7/tXfOVlcXRO03kfnqnGD4GZVEHkr0Hmjua5pO6iq9ttPEw+XG28g1qZ5tOQO0XofjNHZ2NDvffI742ZwYeI8sngV6kai+WW3/37lxsrPTqSV2JFw25hZSMhWyFohTRfkdmxQOeKZQ89/7GXu/KFwCRXJB7Fj+gByHIBS16vF2n7rUc5IqqrIuV0b44OwMZ53wJ97BvHAVGtf4rYyjnxkAaFADnswxZoZR/nvU8B+Wai4Z5wRSNfcl8+LGu3Fj3ivU+hATqxqUAfHPKDVJQtdJIdBO/DG16C+QD/l6AZ9d3F9W1rJydt3FF7AcedV3Iyw+ps6DMddP4f1i7u0NiQtmGvrBU3bQRabV88IG8z99Cwhc2QPuf6hvJfyZ5QAehJ8Ne+zqQB3Z13n8Y2qs8QlPnErTUbdUGOpAIKfm2yjeizF1BE+yRKTTP8M4OjqmarQFuVqouuNhsDGVUtq2YODfQQOSYntejjr1tyErQGnU2JybT2T0Lj+bdFDxruQZ02DucxkZHwGv2Ud5SRbGN5VAvBe9+O5LG0JSZSgt4F71vGXWayMpv8OO+pvgfbjbSpJnNSMjfzTku2pxh1zdD+FXGkffx3kFT9xTplypmVqwQj+aLgHcDUDiLJee8dVZMZaZ+C9OQygJ3kNas6A2WbzKB+2695GHTw/C2XxQS1bMxEvj7cn9niw07YKsiWHPdhdub5kmQGsDetCd9QStAA6E7wXurv5GyVt1E2EqTNBunShPL1CLJFJvho6CsS6EG2a+PyjitIvXeQEDu7Sb334fm6ovlTPVSaUbFdOueiVCtMSBo8wvaaZv+VermJTcs8yCad925RdiCFznsfLrnqcyBWgPdUOb6ivwzuojU5FPap996Rldgha3Y5/9IWzU9z3WyXZiQP3UPVwSoKjov23gfg6tKsAD1yfD9xR20E6MupQJ6q72jZNmKvpVOMv3C2jXgUR/0o9Vp01cdAdaKpKXsXtLNkZaM5LYCL+VmBPEA9odfB6wVQd96JAbQrdSV7brajtdHiE2Ce42euqVfOrlaQHgr/SNFazmHfvhmStdGDkYC6A1nrfiFlu5NdD9JNqGzoi4by2vNbG2L307TDoZX9aJ1hJAvt+9WknI0iJQ2y56efwMLFd8T38Qq3/yX7T+GYLH76d+dnf9OBclrZLrcYoyd/2ymHkhzodGSlinQXMZB90YzB9o+JOdT/bShu3dVfjywhu1B7eIkxnPBL1gsKffVQhxwuKwY5r3yS+CyVVrz/cdm7UbW312MYCKpNW30MwG+xY7L+i27/Q03lVhOaMzimkFN+jXxTex78wS3e+xTZUrL6gY2ziO2wFJQfmTsae0L91KZMHjFi9uXF1AfuAtamhut5xAVQJBGzB1QUQyjO2JVvGIOzC6G8ZRoY7H5LfZhQPS9cg73XVW1M1/Fh5RDKVGt9kqdcRHyIMxQJD5+cSFka1A85+7i0xVXfoXPeYerqQweBG5DyP+OGimcPdOx/EaiMGj8EXD+4gzQw6KVl4BY5kVR9DLTuhmss91FPmK2Hbo/RIDCX2pjrC/M8BrZopXIyr8v1mYerb2xLomteSyJS0hPBRwF9MPxkoEwY73wHra+JipWPxkBPNRby0ETZZ1g0ozoC13B1dE4w6ktDIliq0BeZRvCPfpCJm2TAlmYa/io7EQtTLS/pc6teMl90Sh/CzI55Ra8y7DIEI6GqaphKN/gPl7GTYxqe2bGcKOVoQngwdN0ZyqZHJGnfz2AwL+X5DxVPuse2ndHL6mBmwEr+aNrM4fZayBFBeU+0a1vMjMxreLq3BBSh0rw7TIqZ5KrxQ9BZYmbK3qTwNZ+s6RIIOjI6qf39GuA1uQvKqB1kX3CJO7SS3p588Su9LggWvbKdjDbcVl18w9LRfKjSEyS2aKjVHQ6a7fkFhLXcTWL4Xjdt+vZxxR11EhMvQJHFQKZp7ZZg36zcD8knk2TfMH8U7R3qfyqPp8z0NURtSJ5R/ZGDj/Fnyg3xesDdE6aGcgPXE1dfyYn87lTCguSotDFzfrlm6roAx8OQf9ktMzdMP/BRb+hudZ2XwMz1hbd1j6Z/50yAUrFcz8P1lMNHLZw5z5AvMVUa9MYVr0SeL2zmBgoDPbQU+lROQUk3yFyfmFc9LujlM+X76Ni7QUAS8t1VxtFec+Y800F7bVEXruIAmZNwA9VKGvROzgc5ry9zfeOFfKahXPTb2bp9yuGy944olfNN03u54MOMrdxAdX146r0D1nIe4Mmhl6bf9fGWA6X5pN5XKK9vP+/caNl7j/zZGDdQswfUlb330/xZXuDL+FrTv/giTTYoXFPvvaMq5Vjuw0oyj1KGo29tqE7Cee8daQ/boepLHG8JOWMqZJWdFjd9jj4ok+15Z6SyN0DKuYHqdfw56frzBe/zM4z9N5VLF3dokR6vXb3jmW86yfaD0nMNFXyI9qj0sXiuUd7gTkBF6rWk732iUa5CrfId2tnfL/ZnTVE/3SlVMDnHtTWl587IkpTcSDuZfd7Jvh6BilKLX7e0rChNG0vkucXZQxKD4Vvk+uCou6uKMJ2dm12lAvjVV18xg7BJDs2hovxQdhJgjJ0uRLvSGkebhT6pd6MdeWe4wm3RcnWguo1C9stHXH9ZIo1M5rlZ/s7bruj/DtXJ4drMujiSXAPT0G0MbRZP6JRKAZK0Dr+cP0vOBCesThS32ZAoceW7UXuOcqRJRZY3Leedy1A7GNhqo+pzILfwuS+i9iVZlXZlSdkIX8m6RWsXoer5AY6RC4W+Bb3ciXl94YmSvSiVOeVfj9R0RI9OpclD1fPNOHhCT7qOXFglDl9OR3Kaxle3zatYrM97uXvoFoykR20/tKaZmX/lhQAXu80/u6U6+3fvvb9tkE30vbPJYYUkZtuSKqj2f2WG0XXEHbWUlvGbmLdDetWieNKNcJwcG/LWNIJfs/FqZMmp0oweaNgg4+7xA2teI7RmS8zz23FQa3pkgA6qmo1fnctcBZP8Y2+XqhWGlNfMoTEfDTuY7BRXxFwi/e/USh0ldODLKbupbhaB0TMf/6LTKSsNa1/MNRuvw572X5DjEv+JhYl5aWvS+pLq+my+fGqqpyI66swsTEfbIg6YzLHSZ5Wm+axNm4a0zUOCWukdL36FIjj/4VcyjPTP1jNmMetuh+4dqlIp6tqlXklLcKF4CMw8i/MTNNmu4kESuH0JGFFr7KgeH26D8qVg86TkiMWM+h5uARg+NfQF+kAapExDf3SP3n4XyrDpZdWRc3rUdQ/78M03JHsvpLp/exegki8lNNnnCwuy7dRWf/atA0yRPFuq7cEXjCRzR/Puoqt9yf1ffMvUtVNmAG4hePXb4EKRpLnqcyC8LKDUW7R4NT1QqwGxdkhxR/1cpvtA893F7Ku/G0KJlawIdeHUbeOc3+NR7rFfS3ERb/EaXdoLHmlx2TBigPTdIDM3Q28qOcs+6fjlXSFTWo2dq7w/5GGPPb78rNO8oz7mEF3HEPQOQB5dQ27BvHriAz7/tsLqJeBsFO3HZO8OVBfFWq7ga9Uurjjn5/mle6T88OVnPZPT1PuKLC6t6H35vXK/sJmfJZSDFlf+3SuI92oytaGG6acECZf6naC/g7WZVoGHUPZrfIARrKcNGPPiaVDqA6nPHdSDs5wrpzbwwIfHLyNmmCY1tSYNx3iaT8uG7ODDykprytD5K2Dmm0ceaq2ReUtiZukfIKtat6JepCfY9sbLFlqCEtjrDKxln74bAapinLkvA3TlMQaZ/o01f6bal06OPbmZ1Ye5dGCHIZd+OaM4VroOwVTHS5/McJbuoEfRs6Xae1KXpqkL8zyPQ1hRE5uD5HkvqvV59pt+6hWWuI4ctGVOkA6rkTiReSbBCYTehxEWDViaKiitOTyq/V9DqXdFbQpkGHTmS/vtcbVrVmqDtzwSJrTWyBgnsLBUe17SNyYdUev1Uuu3lP1qKJAZyBbpphIp24g6Y38hMl5onNrqnvWd8Rstjc25AlQSYonqqd+X9n+ANs6f3OBM65SD7/ov6NOOLTsvuVVTlvYPnbTD4XpK6zXsFOixftIgSpfBfVduNRYe3bmZvHmsraOpTUvEHe5lnQtC9zvX/1FAR7GpiDvqidgibdfcWduDPwkXfJmd/2bnv8ZU96RDjjN6PV5pO7OPXOdlWEQz4AaN6w975/J7bZGVnt9Ekf5wO721tDU+Mnc0sMyjvbqpjvIN5eAWtfZoITVwfflRy5Ae7MPbNFQdcig2LkjNci6pbuvy1Ddw/df9h0a1Xw8ZuCe6DtEL3Z9vqZMrgd0Jkm10yDcWEl+gx99wbMIJ3MLL/czjXrN5YTVg7mW/9V4jkC49KzBGQ+vsmZoAY+c5FKTww9PdAtD9bqQCUnuu2WR+kvM+10gY6P0lT/fDuWwoe76wGhvrLMMK7lV9c9kNmNe6/jDg842m33qE7/3MsBAV5dSHG/1u7X8D197VUcKxhLV9fIZpMs/vtHBE3Dhl9AIersQ2KT3YV/HEW12a2dEDKkZKfa3esdogvdJPN4v7TEhhTFSajZTXvWjLZ1mgvH4nPOpJxZOO2ar/cuUSVg+kdxx8IS++mXiuopECHdw426FsWPTfMD/UnmdvNpL7fiayZfZx0ANDEF3teIaWlHQ0MmYP2Z7Q8gmC9oUws1QhqUCWRzwKD01PM47tbO0e4vizw/tW6OpF1AW1Lp5r1MiY7RkIYPP3LR9TWLYyRgKO738kPr1yptRjOOmeK4+l/W2vnMK1LjJd5cLa2PyArB0632H1/MUegSlPe1zHdVyCkaxZ6m/2DUukpl/Yv8H2su8PZ9hbvB/QpsSNU6BW4Xrs3rj3qZUsNZ0wEg+C7jzuAMoxWxPPd1/P/xiN8R9bHtXeivWrQMNjBl3nQJaXuaP5s1xGrV963odE4plOmaoaOrNEOxsLYn+EcGOMVyT17XYWrL6N/e38g/4fKbY36y9Fp0oUH43Fc42C1B9ojXncPnuFPIOjrt1AOfyfyGgvjeYPmFf03QO/6nA2eBcn++KACu2pzDt9FtP7kfzFTdy+Tmw7T6i/40eNAu9pNBAYvpvd7GZySPnR3jcoaVlsskfKXox+u1HyOwZXcEFKRbAGiE2u8SkjKF3e+yinAlws0fDM4Hq+u49Bs5Q1/XA/tLfRL7u7v4oqzfjGQVlZhxzWhWwfOA6L/nY2Zt/OkEhHETurVHK0C9Z8+Rt+iVoTGYdif0Q3OAw=" alt="Karama Candle"></div></header>
+
+<section class="kp-hero">
+  <div class="wrap">
+    <div class="kp-eyebrow">Karama Candle · Bilbao</div>
+    <h1 class="kp-title">Reserva <em>tu plan</em></h1>
+    <div class="kp-exps" id="kp-exps" aria-label="Elige tu experiencia"></div>
+  </div>
+</section>
+
+<section class="kp-cards-section" id="reserva">
+  <div class="wrap">
+    <div class="kp-cards">
+      <!-- TU PLAZA -->
+      <div class="kp-card featured" id="kp-c-book">
+        <span class="kp-tag">Tu plaza</span>
+        <div class="kp-name" id="kp-name"></div>
+        <div class="kp-desc" id="kp-desc"></div>
+        <div class="kp-price"><span class="kp-price-now" id="kp-price"></span><span class="kp-price-suffix">/ persona</span></div>
+        <ul class="kp-feats" id="kp-feats"></ul>
+        <div class="kp-meta">Unibertsitate Etorbidea, 8, Bilbao</div>
+        <div class="kp-date">
+          <label class="kp-label" for="kp-fecha">Fecha</label>
+          <select id="kp-fecha" class="kp-select"><option>Cargando fechas…</option></select>
+          <div class="kp-nodates" id="kp-nodates" hidden>Ahora mismo no hay fechas abiertas de esta experiencia. Puedes regalarla con el bono (quien lo reciba elige su día) o elegir otra experiencia arriba.</div>
+          <div class="kp-left" id="kp-left" hidden></div>
+        </div>
+        <div class="kp-qty">
+          <span class="kp-qty-label">Número de plazas</span>
+          <div class="kp-stepper">
+            <button type="button" class="kp-qbtn" id="kp-minus" aria-label="Quitar plaza">−</button>
+            <span class="kp-qval" id="kp-qty">1</span>
+            <button type="button" class="kp-qbtn" id="kp-plus" aria-label="Añadir plaza">+</button>
+          </div>
+        </div>
+        <div class="kp-total"><span class="kp-total-label">Total</span><span class="kp-total-amount" id="kp-total"></span></div>
+        <div class="kp-err" id="kp-err" role="alert" hidden></div>
+        <button type="button" class="kp-btn kp-btn-blush" id="kp-buy">Pagar mi plaza →</button>
+        <p class="kp-hint">¿Tienes un bono regalo? Podrás introducir el código en la página de pago.</p>
+        <p class="kp-policy">Si llegas con más de 20 minutos de retraso no podrás participar en el taller. No se realizan reembolsos, solo es posible cambiar la fecha avisando con 7 días.</p>
+      </div>
+
+      <!-- BONO -->
+      <div class="kp-card" id="kp-c-gift">
+        <span class="kp-tag">Para regalar</span>
+        <div class="kp-name">Bono regalo</div>
+        <div class="kp-desc" id="kp-gdesc"></div>
+        <div class="kp-price"><span class="kp-price-now" id="kp-gprice"></span><span class="kp-price-suffix">/ bono</span></div>
+        <ul class="kp-feats">
+          <li>Una experiencia creativa para regalar</li>
+          <li>Perfecto para cumpleaños, aniversarios o para desconectar un rato</li>
+          <li>No hace falta experiencia previa</li>
+          <li>Todo incluido, sin gastos extra</li>
+          <li>Ideal para regalos de última hora</li>
+          <li>Un plan distinto en Bilbao</li>
+        </ul>
+        <div class="kp-qty">
+          <span class="kp-qty-label">Número de bonos</span>
+          <div class="kp-stepper">
+            <button type="button" class="kp-qbtn" id="kp-gminus" aria-label="Quitar bono">−</button>
+            <span class="kp-qval" id="kp-gqty">1</span>
+            <button type="button" class="kp-qbtn" id="kp-gplus" aria-label="Añadir bono">+</button>
+          </div>
+        </div>
+        <div class="kp-total"><span class="kp-total-label">Total</span><span class="kp-total-amount" id="kp-gtotal"></span></div>
+        <div class="kp-err" id="kp-gerr" role="alert" hidden></div>
+        <button type="button" class="kp-btn kp-btn-ink" id="kp-gbuy">Comprar bono regalo</button>
+        <p class="kp-hint">Recibirás el código por email en cuanto se confirme el pago.</p>
+        <p class="kp-policy">Válido durante un máximo de 3 meses desde la compra. Pasado ese plazo, caduca.</p>
+      </div>
+    </div>
+
+    <div class="kp-trust">
+      <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Pago seguro con Stripe</span>
+      <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg>Grupos reducidos</span>
+      <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>Unibertsitate Etorbidea, 8, Bilbao</span>
+    </div>
+  </div>
+</section>
+
+<footer class="kp-footer">© 2026 Karama Candle · Experiencias creativas · Bilbao</footer>
+</div>
+<script>
+/* GHL: quita márgenes de los contenedores del bloque para que la página ocupe todo el ancho */
+(function(){function clean(){var el=document.getElementById('kp-full-bleed');if(!el)return;var p=el.parentElement,d=0;while(p&&p!==document.body&&d<8){p.style.setProperty('margin','0','important');p.style.setProperty('padding','0','important');p.style.setProperty('min-height','0','important');p.style.setProperty('max-width','none','important');p=p.parentElement;d++;}if(document.body){document.body.style.setProperty('margin','0','important');document.body.style.setProperty('padding','0','important');document.body.style.setProperty('background','#FDF8F3','important');}}clean();window.addEventListener('load',clean);setTimeout(clean,500);setTimeout(clean,1500);})();
+(function(){
+  var API = 'https://karama-stripe-backend.vercel.app/api';
+  // ===== Textos de cada experiencia (precio y fechas llegan del servidor; estos precios son solo de reserva) =====
+  var T = {
+    velas: { corto: 'Vela arco', nombre: 'Taller de vela arco', precio: 50,
+      desc: 'Vela arco + vela aromática con el aroma y los toppings que elijas, materiales, acompañamiento durante todo el proceso, vino y picoteo.',
+      feats: ['Vela arco + vela aromática', 'Materiales, herramientas, vino y picoteo incluidos', 'Grupo reducido', 'Duración: 3 horas'] },
+    postre: { corto: 'Vela postre', nombre: 'Taller de vela postre', precio: 60,
+      desc: 'Una vela que dan ganas de comer: eliges colores y aroma y la decoras con toppings de cera como si fuera tu postre favorito.',
+      feats: ['Tu propia vela postre', 'Materiales, herramientas, vino y picoteo incluidos', 'Grupo reducido de 15 personas', 'Duración: 3 horas'] },
+    recipientes: { corto: 'Recipientes', nombre: 'Taller de recipientes', precio: 55,
+      desc: 'Desde el recipiente hasta la vela: lo creas desde cero con resina ecológica, eliges modelo, colores y marmolado, y lo conviertes en vela de soja.',
+      feats: ['Recipiente de resina + vela de soja', 'Tres modelos a elegir', 'Materiales y picoteo incluidos', 'Duración: 2 horas y media'] }
+  };
+  var q = new URLSearchParams(location.search);
+  var st = {
+    taller: T[q.get('taller')] ? q.get('taller') : 'velas',
+    key: q.get('fecha') || null,
+    qty: Math.max(1, Math.min(10, parseInt(q.get('plazas'), 10) || 1)),
+    gqty: Math.max(1, Math.min(10, parseInt(q.get('bonos'), 10) || 1)),
+    fechas: null, busy: false
+  };
+  var email = ''; try { email = sessionStorage.getItem('karama_email') || localStorage.getItem('karama_email') || ''; } catch (e) {}
+  var $ = function (id) { return document.getElementById(id); };
+  var fecha = $('kp-fecha');
+
+  function tallerDe(k, f) { if (f && f.taller) return f.taller; return /^rec_/.test(k) ? 'recipientes' : /^pos_/.test(k) ? 'postre' : 'velas'; }
+  function dias() {
+    var F = st.fechas || {}, out = [];
+    Object.keys(F).forEach(function (k) { var f = F[k]; if (!f.inicio || f.pasada || tallerDe(k, f) !== st.taller || Date.parse(f.inicio) <= Date.now()) return; out.push({ k: k, f: f, t: Date.parse(f.inicio) }); });
+    return out.sort(function (a, b) { return a.t - b.t; });
+  }
+  function sel() { var l = dias(); return l.find(function (d) { return d.k === st.key && !d.f.agotado; }) || l.find(function (d) { return !d.f.agotado; }) || null; }
+  function precio() { var l = dias(); var s = sel() || l[0]; return (s && s.f.precio) || T[st.taller].precio; }
+
+  function render() {
+    var t = T[st.taller], s = sel(), l = dias(), loading = st.fechas === null, p = precio();
+    $('kp-exps').innerHTML = Object.keys(T).map(function (k) { return '<button type="button" data-t="' + k + '" aria-pressed="' + (k === st.taller) + '">' + T[k].corto + '</button>'; }).join('');
+    $('kp-name').textContent = t.nombre; $('kp-desc').textContent = t.desc;
+    $('kp-feats').innerHTML = t.feats.map(function (x) { return '<li>' + x + '</li>'; }).join('');
+    $('kp-price').textContent = p + '€'; $('kp-gprice').textContent = p + '€';
+    $('kp-gdesc').textContent = 'Regala el ' + t.nombre.charAt(0).toLowerCase() + t.nombre.slice(1) + '. Te llega por email un código único; quien lo reciba elige su fecha y lo introduce al pagar: el importe se pone a 0€.';
+    if (loading) { fecha.hidden = false; fecha.innerHTML = '<option>Cargando fechas…</option>'; $('kp-nodates').hidden = true; }
+    else if (!l.length || !s) { fecha.hidden = true; $('kp-nodates').hidden = false; }
+    else {
+      fecha.hidden = false; $('kp-nodates').hidden = true;
+      // Solo días con plazas, agrupados por mes.
+      var ml = '';
+      fecha.innerHTML = l.filter(function (d) { return !d.f.agotado; }).map(function (d) {
+        var f = d.f, w = (f.dia || '').split(' '), mes = w[3] || '', g = '';
+        if (mes !== ml) { g = (ml ? '</optgroup>' : '') + '<optgroup label="' + mes.charAt(0).toUpperCase() + mes.slice(1) + '">'; ml = mes; }
+        var tag = f.ultimas ? (f.quedan === 1 ? ' — ÚLTIMA PLAZA' : ' — ÚLTIMAS ' + f.quedan + ' PLAZAS') : '';
+        return g + '<option value="' + d.k + '"' + (d.k === s.k ? ' selected' : '') + '>' + (w[3] ? w[0].slice(0, 3) + ' ' + w.slice(1).join(' ') : d.k) + (f.horario ? ' · ' + f.horario.replace('–', ' a ') : '') + tag + '</option>';
+      }).join('');
+    }
+    var max = s ? Math.max(1, Math.min(10, s.f.quedan)) : 10;
+    if (st.qty > max) st.qty = max;
+    $('kp-left').hidden = !(s && s.f.ultimas); $('kp-left').textContent = s && s.f.ultimas ? (s.f.quedan === 1 ? 'Queda 1 plaza para este día.' : 'Quedan ' + s.f.quedan + ' plazas para este día.') : '';
+    $('kp-qty').textContent = st.qty; $('kp-minus').disabled = st.qty <= 1; $('kp-plus').disabled = st.qty >= max;
+    $('kp-total').textContent = (p * st.qty) + '€';
+    $('kp-buy').disabled = st.busy || !s; $('kp-buy').textContent = st.busy === 'book' ? 'Abriendo el pago…' : (st.qty > 1 ? 'Pagar ' + st.qty + ' plazas →' : 'Pagar mi plaza →');
+    $('kp-gqty').textContent = st.gqty; $('kp-gminus').disabled = st.gqty <= 1; $('kp-gplus').disabled = st.gqty >= 10;
+    $('kp-gtotal').textContent = (p * st.gqty) + '€';
+    $('kp-gbuy').disabled = !!st.busy; $('kp-gbuy').textContent = st.busy === 'gift' ? 'Abriendo el pago…' : (st.gqty > 1 ? 'Comprar ' + st.gqty + ' bonos' : 'Comprar bono regalo');
+    st._sel = s; st._p = p;
+    url();
+  }
+  function url() { // la dirección refleja lo elegido (por si recargan o lo comparten), sin perder utm ni fbclid
+    try {
+      var u = new URLSearchParams(location.search);
+      u.set('taller', st.taller); u.delete('fecha');
+      if (st._sel) u.set('fecha', st._sel.k);
+      u.set('plazas', st.qty);
+      history.replaceState(null, '', location.pathname + '?' + u.toString() + location.hash);
+    } catch (e) {}
+  }
+  function cookie(n) { try { var m = document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; } catch (e) { return ''; } }
+  function pagar(gift) {
+    if (st.busy) return;
+    var s = st._sel; if (!gift && !s) return;
+    var err = $(gift ? 'kp-gerr' : 'kp-err'); err.hidden = true;
+    st.busy = gift ? 'gift' : 'book'; render();
+    var qty = gift ? st.gqty : st.qty;
+    var fbc = cookie('_fbc'); try { var id = q.get('fbclid'); if (!fbc && id) fbc = 'fb.1.' + Date.now() + '.' + id; } catch (e) {}
+    // returnUrl sin tipo=bono para que la página siga igual si vuelven atrás desde Stripe
+    var body = { quantity: qty, returnUrl: location.href, fbp: cookie('_fbp'), fbc: fbc };
+    if (email) body.email = email;
+    if (gift) body.taller = st.taller; else body.dateKey = s.k;
+    try { if (window.fbq) fbq('track', 'InitiateCheckout', { value: st._p * qty, currency: 'EUR', num_items: qty, content_name: (gift ? 'Bono regalo · ' : '') + T[st.taller].nombre }); } catch (e) {}
+    fetch(API + (gift ? '/create-gift-checkout' : '/create-checkout'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (x.ok && x.j.url) { try { window.top.location.href = x.j.url; } catch (e) { location.href = x.j.url; } return; }
+        st.busy = false; err.textContent = (x.j && x.j.error) || 'No se ha podido abrir el pago. Inténtalo de nuevo.'; err.hidden = false; render(); cargar();
+      })
+      .catch(function () { st.busy = false; err.textContent = 'No se ha podido conectar con el pago. Revisa tu conexión e inténtalo de nuevo.'; err.hidden = false; render(); });
+  }
+  function cargar() {
+    fetch(API + '/plazas', { cache: 'no-store' }).then(function (r) { return r.json(); })
+      .then(function (j) { st.fechas = (j && j.fechas) || {}; render(); })
+      .catch(function () { st.fechas = {}; render(); });
+  }
+  document.getElementById('kp-full-bleed').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.t) { st.taller = b.dataset.t; st.key = null; $('kp-err').hidden = true; $('kp-gerr').hidden = true; }
+    else if (b.id === 'kp-minus') st.qty = Math.max(1, st.qty - 1);
+    else if (b.id === 'kp-plus') st.qty++;
+    else if (b.id === 'kp-gminus') st.gqty = Math.max(1, st.gqty - 1);
+    else if (b.id === 'kp-gplus') st.gqty = Math.min(10, st.gqty + 1);
+    else if (b.id === 'kp-buy') return pagar(false);
+    else if (b.id === 'kp-gbuy') return pagar(true);
+    else return;
+    render();
+  });
+  fecha.addEventListener('change', function () { st.key = fecha.value; render(); });
+  // Viene de "Regalar" en la landing: resalta el bono y, en móvil, baja hasta él
+  if (q.get('tipo') === 'bono') {
+    $('kp-c-gift').classList.add('kp-card-focus');
+    setTimeout(function () { if (window.innerWidth < 900) try { $('kp-c-gift').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }, 400);
+  }
+  render(); cargar();
+})();
+</script>
