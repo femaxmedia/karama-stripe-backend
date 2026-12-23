@@ -147,7 +147,7 @@ const TALLERES = {
   ene02: {
     inicio: '2027-01-02T10:30:00+01:00',
     descripcion: `Sábado 2 de enero, 10:30 a 13:30 · ${ADDRESS}`,
-    plazas: 18, extra: 0, cerrada: false,
+    plazas: 18, extra: 1, extraNombre: 'Leire (reserva aparte)', cerrada: false,
   },
   ene09: {
     inicio: '2027-01-09T17:00:00+01:00',
