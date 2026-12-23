@@ -2,15 +2,57 @@
 // BONOS REGALO para el panel de Karama (os.femaxmedia.com): quién compró cada bono,
 // sus códigos KARAMA-…, cuándo caducan y si se han usado. Solo LEE de Stripe, no cambia nada.
 // Es privado: solo responde con la clave guardada en Vercel (PANEL_CLAVE), la misma de /api/asistentes.
+// Además, por POST, manda el correo normal del bono para códigos creados a mano (ver correoManual).
 // Uso: https://karama-stripe-backend.vercel.app/api/bonos?clave=LA_CLAVE  → JSON
 
 const Stripe = require('stripe');
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 
-const { tipoDe, cuponesBono } = require('./_plazas'); // cupón de bono de cada taller
+const { tipoDe, cuponesBono, TIPOS_TALLER } = require('./_plazas'); // cupón de bono de cada taller
+const { sendGiftEmail } = require('./webhook');
 const DESDE = Math.floor(Date.UTC(2026, 7, 1) / 1000); // los bonos empezaron en septiembre de 2026
 
+// CORREO DE BONOS CREADOS A MANO en Stripe (p. ej. alguien compró una entrada y quería un bono).
+// POST { email, codigos: ['KARAMA-…'], enviar: true }  → manda el mismo correo que al comprar el bono.
+// Sin "enviar" solo comprueba los códigos. No necesita clave: hay que saberse códigos reales, sin usar y
+// del mismo taller, y cada código solo se manda una vez (queda marcado en Stripe con "correo_bono").
+async function correoManual(req, res) {
+  const { email, codigos, enviar } = req.body || {};
+  const para = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/.test(para)) return res.status(400).json({ error: 'Email no válido' });
+  const lista = Array.isArray(codigos) ? [...new Set(codigos.map((c) => String(c).trim().toUpperCase()))] : [];
+  if (!lista.length || lista.length > 10 || lista.some((c) => !/^KARAMA-[A-Z0-9]{4,20}$/.test(c))) return res.status(400).json({ error: 'Códigos no válidos' });
+
+  const pcs = [];
+  for (const code of lista) {
+    const pc = (await stripe.promotionCodes.list({ code, active: true, limit: 1 })).data[0];
+    const taller = pc && Object.keys(TIPOS_TALLER).find((t) => TIPOS_TALLER[t].cupon && process.env[TIPOS_TALLER[t].cupon] === pc.coupon.id);
+    if (!taller || pc.times_redeemed > 0) return res.status(409).json({ error: `${code}: no es un bono activo y sin usar` });
+    if (pc.max_redemptions !== 1 || !pc.expires_at) return res.status(409).json({ error: `${code}: le falta el límite de 1 uso o la caducidad` });
+    if ((pc.metadata || {}).correo_bono) return res.status(409).json({ error: `${code}: su correo ya se envió` });
+    pcs.push({ pc, taller });
+  }
+  if (new Set(pcs.map((x) => x.taller)).size > 1) return res.status(409).json({ error: 'Los códigos son de talleres distintos' });
+
+  const taller = pcs[0].taller;
+  const caduca = new Date(Math.min(...pcs.map((x) => x.pc.expires_at)) * 1000); // la que caduque antes
+  const info = { taller, codigos: lista, caduca: caduca.toISOString() };
+  if (enviar !== true) return res.status(200).json({ ...info, enviado: false });
+
+  const ok = await sendGiftEmail(para, lista, caduca, taller);
+  if (!ok) return res.status(502).json({ error: 'El correo no se ha podido enviar' });
+  for (const { pc } of pcs) await stripe.promotionCodes.update(pc.id, { metadata: { correo_bono: new Date().toISOString() } });
+  return res.status(200).json({ ...info, enviado: true });
+}
+
 module.exports = async (req, res) => {
+  if (req.method === 'POST') {
+    res.setHeader('Cache-Control', 'no-store');
+    try { return await correoManual(req, res); } catch (err) {
+      console.error('Error con el correo manual de bonos:', err);
+      return res.status(500).json({ error: 'No se ha podido completar' });
+    }
+  }
   const CLAVE = process.env.PANEL_CLAVE;
   const q = req.query || {};
   res.setHeader('Cache-Control', 'no-store');

@@ -22,6 +22,9 @@
     },
     "api/webhook.js": {
       "includeFiles": "assets/**"
+    },
+    "api/bonos.js": {
+      "includeFiles": "assets/tarjeta-bono-regalo.jpg"
     }
   }
 }
