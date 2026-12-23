@@ -36,8 +36,9 @@ module.exports = async (req, res) => {
         pasada: disp[k].motivo === 'pasada', cerrada: !!t.cerrada,
       };
     }
-    // Vercel guarda la respuesta 15 segundos para no consultar Stripe en cada visita.
-    res.setHeader('Cache-Control', 's-maxage=15, stale-while-revalidate=60');
+    // Vercel guarda la respuesta 15 segundos. Pasado ese tiempo (hasta 1 día) la sigue dando al momento y
+    // consulta Stripe por detrás: así nadie espera los ~10 s de la consulta. El pago comprueba siempre las plazas reales.
+    res.setHeader('Cache-Control', 's-maxage=15, stale-while-revalidate=86400');
     return res.status(200).json({ fechas, actualizado: new Date().toISOString() });
   } catch (err) {
     console.error('Error calculando plazas:', err);
