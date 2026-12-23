@@ -22,7 +22,7 @@ html{overflow-x:hidden}#karama-velas{background:#FDF8F3;width:100vw!important;ma
 .kv .k-photo{position:relative;flex:1 1 auto;border-radius:28px;overflow:hidden;min-height:300px;background:#F3D8CF}
 .kv .k-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%;display:block}
 .kv .k-comp{background:transparent;border-radius:0;overflow:visible;min-height:440px}
-@media (min-width:861px){.kv .k-comp{flex:none;height:560px;min-height:0}.kv .k-panel{min-height:624px}.kv .k-panel .k-perf{margin-top:auto}}
+@media (min-width:861px){.kv .k-comp{flex:none;height:560px;min-height:0}.kv .k-panel:has(.k-gift){min-height:624px}.kv .k-panel .k-perf{margin-top:auto}}
 .kv .k-comp>*{position:absolute}
 .kv .k-cb{left:-3%;bottom:-5%;width:42%;aspect-ratio:1;border-radius:50%;background:#E7BCAC}
 .kv .k-ca1{left:13%;top:0;width:76%;bottom:9%;border:1.5px solid rgba(46,38,34,.45);border-bottom:0;border-radius:999px 999px 0 0}
@@ -50,9 +50,14 @@ html{overflow-x:hidden}#karama-velas{background:#FDF8F3;width:100vw!important;ma
 .kv .k-step b{font-size:15px;font-weight:700;color:#2E2622}
 .kv .k-step b span{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:99px;background:#2E2622;color:#FDF8F3;font-size:12px;margin-right:8px;vertical-align:1px}
 .kv .k-step small{font-size:12px;color:#4A3F39}
-.kv .k-months{display:flex;flex-wrap:wrap;gap:6px}
-.kv .k-month{min-height:40px;padding:0 16px;border:1.5px solid rgba(46,38,34,.18);border-radius:999px;font:700 13px Inter,sans-serif;cursor:pointer}.kv .k-month:first-letter{text-transform:uppercase}
-.kv .k-days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kv .k-months{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.kv .k-month{min-height:58px;padding:8px 16px;border:1.5px solid rgba(46,38,34,.14);border-radius:16px;font-family:Inter,sans-serif;text-align:center;cursor:pointer}
+.kv .k-month b{display:block;font-family:'Archivo Black',sans-serif;font-weight:400;font-size:17px;line-height:1.15;text-transform:uppercase}
+.kv .k-month small{display:block;min-height:15px;margin-top:3px;font-size:12px;font-weight:600;line-height:1.25;opacity:.85}
+.kv .k-days{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.kv .k-days>.k-day{grid-column:span 2;align-items:center;justify-content:center;text-align:center}
+.kv .k-days>.k-day:last-child:nth-child(3n+1){grid-column:3/span 2}
+.kv .k-days>.k-day:nth-last-child(2):nth-child(3n+1){grid-column:2/span 2}
 .kv .k-day{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:66px;padding:9px 11px 8px;border-radius:14px;cursor:pointer;font-family:Inter,sans-serif;text-align:left;overflow:hidden}
 .kv .k-day:disabled{cursor:not-allowed}
 .kv .k-day .wd{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
@@ -140,6 +145,7 @@ html{overflow-x:hidden}#karama-velas{background:#FDF8F3;width:100vw!important;ma
 .kv .k-panel{padding:16px 14px 18px;border-radius:24px;gap:12px}
 .kv .k-perf{margin:2px -14px}
 .kv .k-days{gap:6px}
+.kv .k-months:has(.k-month:nth-child(3)) .k-month{padding:8px 3px}.kv .k-months:has(.k-month:nth-child(3)) .k-month b{font-size:13px}
 .kv .k-day{padding:8px 9px 7px;min-height:62px}
 .kv .k-day .dt{font-size:17px}
 .kv .k-chip{font-size:12px;padding:7px 11px}
@@ -194,71 +200,28 @@ html{overflow-x:hidden}#karama-velas{background:#FDF8F3;width:100vw!important;ma
 
 
 <div class="k-step"><b><span>1</span>Elige tu día</b><small>Plazas limitadas</small></div>
-<div class="k-days">
-
-<button type="button" class="k-day" aria-pressed="" aria-label="Domingo 6 de diciembre, 10:30 – 13:30" style="border: 1.5px solid #2E2622; background: #2E2622; color: #FDF8F3">
-<span class="wd">Dom · 10:30</span>
-<span class="dt" style="text-decoration: none">6 dic</span>
-
-</button>
-
-<button type="button" class="k-day" aria-label="Sábado 12 de diciembre, 10:30 – 13:30" style="border: 1.5px solid rgba(46,38,34,0.14); background: #FFFFFF; color: #2E2622">
-<span class="wd">Sáb · 10:30</span>
-<span class="dt" style="text-decoration: none">12 dic</span>
-
-</button>
-
-<button type="button" class="k-day" aria-label="Domingo 13 de diciembre, 10:30 – 13:30" style="border: 1.5px solid rgba(46,38,34,0.14); background: #FFFFFF; color: #2E2622">
-<span class="wd">Dom · 10:30</span>
-<span class="dt" style="text-decoration: none">13 dic</span>
-
-</button>
-
-<button type="button" class="k-day" aria-label="Domingo 20 de diciembre, 10:30 – 13:30" style="border: 1.5px solid rgba(46,38,34,0.14); background: #FFFFFF; color: #2E2622">
-<span class="wd">Dom · 10:30</span>
-<span class="dt" style="text-decoration: none">20 dic</span>
-
-</button>
-
-<button type="button" class="k-day" aria-label="Sábado 26 de diciembre, 17:00 – 20:00" style="border: 1.5px solid rgba(46,38,34,0.14); background: #FFFFFF; color: #2E2622">
-<span class="wd">Sáb · 17:00</span>
-<span class="dt" style="text-decoration: none">26 dic</span>
-
-</button>
-
-<button type="button" class="k-day" aria-label="Domingo 27 de diciembre, 10:30 – 13:30" style="border: 1.5px solid rgba(46,38,34,0.14); background: #FFFFFF; color: #2E2622">
-<span class="wd">Dom · 10:30</span>
-<span class="dt" style="text-decoration: none">27 dic</span>
-
-</button>
-
-<button type="button" class="k-day" aria-label="Sábado 9 de enero, 17:00 – 20:00" style="border: 1.5px solid rgba(46,38,34,0.14); background: #FFFFFF; color: #2E2622">
-<span class="wd">Sáb · 17:00</span>
-<span class="dt" style="text-decoration: none">9 ene</span>
-
-</button>
-
-<button type="button" class="k-day" aria-label="Viernes 15 de enero, 17:00 – 20:00" style="border: 1.5px solid rgba(46,38,34,0.14); background: #FFFFFF; color: #2E2622">
-<span class="wd">Vie · 17:00</span>
-<span class="dt" style="text-decoration: none">15 ene</span>
-
-</button>
-
-<button type="button" class="k-day" aria-label="Domingo 24 de enero, 11:00 – 14:00" style="border: 1.5px solid rgba(46,38,34,0.14); background: #FFFFFF; color: #2E2622">
-<span class="wd">Dom · 11:00</span>
-<span class="dt" style="text-decoration: none">24 ene</span>
-
-</button>
-
+<div class="k-months">
+<button type="button" class="k-month" style="background: transparent; color: #2E2622"><b>enero</b><small></small></button>
+<button type="button" class="k-month" style="background: #2E2622; color: #FDF8F3"><b>febrero</b><small></small></button>
 </div>
-
-
+<div class="k-days">
+<button type="button" class="k-day" style="border: 1.5px solid #2E2622; background: #2E2622; color: #FDF8F3"><span class="wd">Vie</span><span class="dt">5 feb</span><span class="wd" style="letter-spacing: 0.02em; white-space: nowrap">17:00–20:00</span></button>
+<button type="button" class="k-day" style="border: 1.5px solid rgba(46,38,34,0.14); background: #FFFFFF; color: #2E2622"><span class="wd">Sáb</span><span class="dt">6 feb</span><span class="wd" style="letter-spacing: 0.02em; white-space: nowrap">17:00–20:00</span></button>
+<button type="button" class="k-day" style="border: 1.5px solid rgba(46,38,34,0.14); background: #FFFFFF; color: #2E2622"><span class="wd">Dom</span><span class="dt">7 feb</span><span class="wd" style="letter-spacing: 0.02em; white-space: nowrap">10:30–13:30</span></button>
+<button type="button" class="k-day" style="border: 1.5px solid rgba(46,38,34,0.14); background: #FFFFFF; color: #2E2622"><span class="wd">Sáb</span><span class="dt">13 feb</span><span class="wd" style="letter-spacing: 0.02em; white-space: nowrap">10:30–13:30</span></button>
+<button type="button" class="k-day" style="border: 1.5px solid rgba(46,38,34,0.14); background: #FFFFFF; color: #2E2622"><span class="wd">Vie</span><span class="dt">19 feb</span><span class="wd" style="letter-spacing: 0.02em; white-space: nowrap">17:00–20:00</span></button>
+<button type="button" class="k-day" style="border: 1.5px solid rgba(46,38,34,0.14); background: #FFFFFF; color: #2E2622"><span class="wd">Sáb</span><span class="dt">20 feb</span><span class="wd" style="letter-spacing: 0.02em; white-space: nowrap">10:30–13:30</span></button>
+<button type="button" class="k-day" style="border: 1.5px solid rgba(46,38,34,0.14); background: #FFFFFF; color: #2E2622"><span class="wd">Sáb</span><span class="dt">20 feb</span><span class="wd" style="letter-spacing: 0.02em; white-space: nowrap">17:00–20:00</span></button>
+<button type="button" class="k-day" style="border: 1.5px solid rgba(46,38,34,0.14); background: #FFFFFF; color: #2E2622"><span class="wd">Vie</span><span class="dt">26 feb</span><span class="wd" style="letter-spacing: 0.02em; white-space: nowrap">17:00–20:00</span></button>
+<button type="button" class="k-day" style="border: 1.5px solid rgba(46,38,34,0.14); background: #FFFFFF; color: #2E2622"><span class="wd">Sáb</span><span class="dt">27 feb</span><span class="wd" style="letter-spacing: 0.02em; white-space: nowrap">10:30–13:30</span></button>
+<button type="button" class="k-day" style="border: 1.5px solid rgba(46,38,34,0.14); background: #FFFFFF; color: #2E2622"><span class="wd">Sáb</span><span class="dt">27 feb</span><span class="wd" style="letter-spacing: 0.02em; white-space: nowrap">17:00–20:00</span></button>
+</div>
 
 <div class="k-perf" aria-hidden="true"></div>
 
 <div class="k-step"><b><span>2</span>Tu entrada</b><small>50 € / persona</small></div>
 <div class="k-sum">
-<div style="min-width: 0"><div class="w">Domingo 6 de diciembre</div><div class="p">10:30 – 13:30 · Unibertsitate Etorbidea, 8</div></div>
+<div style="min-width: 0"><div class="w">Viernes 5 de febrero</div><div class="p">17:00 – 20:00 · Unibertsitate Etorbidea, 8</div></div>
 <div class="k-qty">
 <button type="button" disabled="" aria-label="Quitar uno">−</button>
 <span aria-live="polite">1</span>
@@ -390,7 +353,7 @@ html{overflow-x:hidden}#karama-velas{background:#FDF8F3;width:100vw!important;ma
 
 
 <div class="k-bar">
-<div data-k-dyn="bar" style="min-width: 0"><div style="font-weight: 700; font-size: 16px">50 €</div><div style="font-size: 12px; color: #4A3F39; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Domingo 6 dic · 1 plaza</div></div>
+<div data-k-dyn="bar" style="min-width: 0"><div style="font-weight: 700; font-size: 16px">50 €</div><div style="font-size: 12px; color: #4A3F39; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Viernes 5 feb · 1 plaza</div></div>
 <a href="#entrada" style="display: inline-flex; align-items: center; min-height: 50px; padding: 0 24px; background: #2E2622; color: #FDF8F3; border-radius: 999px; text-decoration: none; font-weight: 700; font-size: 15px; flex: none">Elegir día</a>
 </div>
 
@@ -413,7 +376,7 @@ html{overflow-x:hidden}#karama-velas{background:#FDF8F3;width:100vw!important;ma
 <sc-if value="{{hasMonths}}" hint-placeholder-val="{{ true }}">
 <div class="k-months" role="group" aria-label="Mes">
 <sc-for list="{{months}}" as="m" hint-placeholder-count="2">
-<button type="button" class="k-month" onClick="{{m.pick}}" aria-pressed="{{m.on}}" style="background: {{m.bg}}; color: {{m.fg}}">{{m.name}}</button>
+<button type="button" class="k-month" onClick="{{m.pick}}" aria-pressed="{{m.on}}" style="background: {{m.bg}}; color: {{m.fg}}"><b>{{m.name}}</b><small>{{m.info}}</small></button>
 </sc-for>
 </div>
 </sc-if>
@@ -520,16 +483,10 @@ class Component extends DCLogic {
     // Esta lista es solo la reserva por si el servidor tarda o no responde (misma clave que en api/_plazas.js).
     // Las fechas pasadas se ocultan solas; agotado / últimas plazas llegan de Stripe.
     const FECHAS = [
-      ['dic06', '2026-12-06T10:30:00+01:00', 'Domingo', '6', 'dic', '10:30 – 13:30'],
-      ['dic12', '2026-12-12T10:30:00+01:00', 'Sábado', '12', 'dic', '10:30 – 13:30'],
-      ['dic13', '2026-12-13T10:30:00+01:00', 'Domingo', '13', 'dic', '10:30 – 13:30'],
-      ['dic20', '2026-12-20T10:30:00+01:00', 'Domingo', '20', 'dic', '10:30 – 13:30'],
-      ['dic26', '2026-12-26T17:00:00+01:00', 'Sábado', '26', 'dic', '17:00 – 20:00'],
-      ['dic27', '2026-12-27T10:30:00+01:00', 'Domingo', '27', 'dic', '10:30 – 13:30'],
-      ['ene02', '2027-01-02T10:30:00+01:00', 'Sábado', '2', 'ene', '10:30 – 13:30'],
-      ['ene09', '2027-01-09T17:00:00+01:00', 'Sábado', '9', 'ene', '17:00 – 20:00'],
-      ['ene15', '2027-01-15T17:00:00+01:00', 'Viernes', '15', 'ene', '17:00 – 20:00'],
-      ['ene24', '2027-01-24T11:00:00+01:00', 'Domingo', '24', 'ene', '11:00 – 14:00'],
+      ['ene02', '2027-01-02T10:30:00+01:00', 'Sábado', '2', 'ene', '10:30 – 13:30', true], // true = completa
+      ['ene09', '2027-01-09T17:00:00+01:00', 'Sábado', '9', 'ene', '17:00 – 20:00', true],
+      ['ene15', '2027-01-15T17:00:00+01:00', 'Viernes', '15', 'ene', '17:00 – 20:00', true],
+      ['ene24', '2027-01-24T11:00:00+01:00', 'Domingo', '24', 'ene', '11:00 – 14:00', true],
       ['feb05', '2027-02-05T17:00:00+01:00', 'Viernes', '5', 'feb', '17:00 – 20:00'],
       ['feb06', '2027-02-06T17:00:00+01:00', 'Sábado', '6', 'feb', '17:00 – 20:00'],
       ['feb07', '2027-02-07T10:30:00+01:00', 'Domingo', '7', 'feb', '10:30 – 13:30'],
@@ -549,26 +506,26 @@ class Component extends DCLogic {
       const w = P[k].dia.split(' '); // "Sábado 20 de febrero"
       return [k, P[k].inicio, w[0], w[1], (w[3] || '').slice(0, 3), String(P[k].horario || '').replace('–', ' – ')];
     }).sort((a, b) => Date.parse(a[1]) - Date.parse(b[1]));
-    const list = (delServidor.length ? delServidor : FECHAS).filter((f) => Date.parse(f[1]) > now).map(([key, iso, wd, num, mon, time]) => {
+    const list = (delServidor.length ? delServidor : FECHAS).filter((f) => Date.parse(f[1]) > now).map(([key, iso, wd, num, mon, time, llena]) => {
       const p = P[key];
-      const agotado = !!(p && p.agotado);
+      const agotado = p ? !!p.agotado : !!llena;
       const quedan = p && typeof p.quedan === 'number' ? p.quedan : null;
       const ultimas = !agotado && !!(p && p.ultimas);
-      return { key, wd, num, mon, time, agotado, quedan, ultimas };
+      return { key, ts: Date.parse(iso), wd, num, mon, time, agotado, quedan, ultimas };
     });
     const isBook = st.mode === 'book';
-    // Una pestaña por mes; los meses ya completos no se enseñan si queda otro con plazas.
-    let meses = [...new Set(list.map((d) => d.mon))];
-    const conPlazas = meses.filter((m) => list.some((d) => d.mon === m && !d.agotado));
-    if (conPlazas.length) meses = conPlazas;
-    const mes = meses.includes(st.mes) ? st.mes : ((list.find((d) => d.key === st.key) || {}).mon || meses[0]);
+    // Un botón grande por mes con sus fechas libres. Las completas salen tachadas y un mes lleno deja de salir (Mili, 23 dic). Se abre el mes con más fechas.
+    const libres = list.filter((d) => !d.agotado);
+    const meses = [...new Set(libres.map((d) => d.mon))];
+    const cuantas = (m) => libres.filter((d) => d.mon === m).length;
+    const mes = meses.includes(st.mes) ? st.mes : (libres.find((d) => d.key === st.key) || {}).mon || meses.slice().sort((a, b) => cuantas(b) - cuantas(a))[0];
     const delMes = list.filter((d) => d.mon === mes);
-    let sel = delMes.find((d) => d.key === st.key && !d.agotado) || delMes.find((d) => !d.agotado) || null;
+    const sel = delMes.find((d) => d.key === st.key && !d.agotado) || delMes.find((d) => !d.agotado) || null;
     const max = isBook && sel && sel.quedan != null ? Math.max(1, Math.min(10, sel.quedan)) : 10;
     const qty = Math.min(st.qty, max);
 
     const months = meses.length > 1 ? meses.map((m) => ({
-      name: MES[m], on: m === mes, bg: m === mes ? '#2E2622' : 'transparent', fg: m === mes ? '#FDF8F3' : '#2E2622',
+      name: MES[m], info: st.plazas && Object.keys(st.plazas).length ? (cuantas(m) || '') + (!cuantas(m) ? 'Completo' : cuantas(m) === 1 ? ' fecha libre' : ' fechas libres') : '', on: m === mes, bg: m === mes ? '#2E2622' : 'transparent', fg: m === mes ? '#FDF8F3' : '#2E2622',
       pick: () => this.setState({ mes: m, key: null, err: '' })
     })) : [];
     const days = delMes.map((d) => {
@@ -590,6 +547,7 @@ class Component extends DCLogic {
     const total = (UNIT * qty) + ' €';
     const whenLong = sel ? sel.wd + ' ' + sel.num + ' de ' + MES[sel.mon] : '';
     let msg = st.err, msgBg = '#FBE9E4', msgFg = '#8A3B2B';
+    if (!msg && isBook && !sel && libres.length) { msg = 'Las fechas de ' + MES[mes] + ' están completas. Mira las de ' + MES[libres[0].mon] + '.'; msgBg = '#F3D8CF'; msgFg = '#2E2622'; }
     if (!msg && isBook && !sel) msg = 'Ahora mismo no hay fechas disponibles. Escríbenos a karamacandle@gmail.com y te avisamos de las próximas.';
     if (!msg && isBook && sel && sel.ultimas) { msg = sel.quedan === 1 ? 'Queda 1 plaza para este día.' : 'Quedan ' + sel.quedan + ' plazas para este día.'; msgBg = '#F3D8CF'; msgFg = '#2E2622'; }
 
@@ -624,7 +582,7 @@ class Component extends DCLogic {
       giftBg: isBook ? 'transparent' : '#2E2622', giftFg: isBook ? '#2E2622' : '#FDF8F3',
       setBook: () => this.setState({ mode: 'book', err: '' }), setGift: () => this.setState({ mode: 'gift', err: '' }),
       unitLine: isBook ? '50 € / persona' : '50 € / bono',
-      sumTitle: isBook ? (sel ? whenLong : 'Sin fechas disponibles') : 'Bono regalo · Taller de vela arco',
+      sumTitle: isBook ? (sel ? whenLong : libres.length ? MES[mes].replace(/^./, (c) => c.toUpperCase()) + ' completo' : 'Sin fechas disponibles') : 'Bono regalo · Taller de vela arco',
       sumSub: isBook ? (sel ? sel.time + ' · Unibertsitate Etorbidea, 8' : 'Unibertsitate Etorbidea, 8 · Bilbao') : 'Válido 3 meses · fecha a elegir',
       dec: () => this.setState({ qty: Math.max(1, qty - 1), err: '' }), inc: () => this.setState({ qty: Math.min(max, qty + 1), err: '' }),
       decOff: qty <= 1, incOff: qty >= max,
