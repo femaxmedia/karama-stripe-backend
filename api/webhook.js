@@ -219,7 +219,7 @@ function emailWrapper(bodyHtml, preheader) {
 async function sendEmail(toEmail, subject, html, attachments) {
   if (!RESEND_API_KEY) {
     console.error('Falta RESEND_API_KEY: no se puede enviar el email "' + subject + '"');
-    return;
+    return false;
   }
 
   const resp = await fetch('https://api.resend.com/emails', {
@@ -241,8 +241,10 @@ async function sendEmail(toEmail, subject, html, attachments) {
     const text = await resp.text();
     console.error('Error mandando el email "' + subject + '":', resp.status, text);
     // Si falla por el adjunto, se manda igual sin él: el código del bono tiene que llegar siempre.
-    if (attachments) await sendEmail(toEmail, subject, html);
+    if (attachments) return sendEmail(toEmail, subject, html);
+    return false;
   }
+  return true;
 }
 
 // Tarjeta regalo para imprimir que se adjunta al email del bono (assets/tarjeta-bono-regalo.jpg).
@@ -297,7 +299,7 @@ async function sendGiftEmail(toEmail, codes, expiresAt, taller) {
   `;
 
   const html = emailWrapper(body, 'Tu bono regalo ya está listo');
-  await sendEmail(toEmail, 'Tu bono regalo — Karama Candle', html, tarjetaRegalo());
+  return sendEmail(toEmail, 'Tu bono regalo — Karama Candle', html, tarjetaRegalo());
 }
 
 async function sendBookingThanksEmail(toEmail, { dateDescription, quantity, taller }) {
@@ -548,3 +550,6 @@ async function avisarReembolsoBono(email, reembolsado, desactivados, usados, tod
   `;
   await sendEmail(NOTIFY_EMAILS, `Bono regalo reembolsado · ${email}`, emailWrapper(body, 'Bono regalo reembolsado'));
 }
+
+// La usa api/bonos.js para mandar el correo de códigos creados a mano en Stripe.
+module.exports.sendGiftEmail = sendGiftEmail;
