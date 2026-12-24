@@ -1,72 +1,135 @@
 // api/revision.js
-// Página de REVISIÓN: lista pedido por pedido lo que el contador de plazas
-// está leyendo de Stripe y si lo cuenta o no (y por qué).
-// No muestra nombres, emails ni teléfonos.
-// Abrir: https://karama-stripe-backend.vercel.app/api/revision?clave=karama2026
+// PANEL DE PEDIDOS de Karama: talleres y ocupación, todos los pedidos, los bonos
+// (y dónde se han canjeado) y de dónde viene cada venta. Solo LEE de Stripe, no cambia nada.
+//
+// El diseño está en assets/panel/ (panel.css y panel.js). Aquí se preparan los datos:
+//   /api/revision?clave=…          → la página
+//   /api/revision?clave=…&datos=1  → los datos en JSON (los pide la página; &fresco=1 salta la copia)
+//
+// CLAVES
+//   PANEL_PEDIDOS_CLAVE (Vercel) → la del panel completo, con nombres, teléfonos y códigos.
+//   PANEL_CLAVE (Vercel)         → la de /api/asistentes; también abre el panel completo.
+//   CLAVE_ANTIGUA                → está a la vista en este repositorio público, así que abre el panel
+//                                  SIN datos personales ni códigos de bono. Deja de funcionar en
+//                                  cuanto exista PANEL_PEDIDOS_CLAVE.
 
-const { analizarTodo, getDisponibilidad, TALLERES, TIPOS_TALLER } = require('./_plazas');
+const { analizarTodo, TALLERES, TIPOS_TALLER, tipoDe } = require('./_plazas');
+const { leerBonos } = require('./bonos');
 
-const CLAVE = 'karama2026';
+const CLAVE_ANTIGUA = 'karama2026';
+const DESDE = Math.floor(Date.UTC(2026, 7, 1) / 1000); // 1 ago 2026: antes de la primera venta
+const COPIA_MS = 60 * 1000;
+let copia = null; // { cuando, datos } mientras Vercel mantenga viva la función
 
-function fechaMadrid(ts) {
-  return new Date(ts * 1000).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+// 'completo', 'limitado' (sin datos personales) o null (sin acceso).
+function acceso(clave) {
+  if (!clave || typeof clave !== 'string') return null;
+  const { PANEL_PEDIDOS_CLAVE, PANEL_CLAVE } = process.env;
+  if (clave === PANEL_PEDIDOS_CLAVE || clave === PANEL_CLAVE) return 'completo';
+  return !PANEL_PEDIDOS_CLAVE && clave === CLAVE_ANTIGUA ? 'limitado' : null;
 }
 
+function estadoPedido(f) {
+  if (/prueba|excluido/.test(f.motivo)) return 'prueba';
+  if (/^aplazada/.test(f.motivo)) return 'aplazado';
+  if (/reembolsado$/.test(f.motivo)) return 'reembolsado';
+  if (!f.cuenta && !f.venta) return !f.importe && !/^KARAMA-/i.test(f.codigo) ? 'prueba' : 'revisar'; // sin fecha reconocida
+  return /^KARAMA-/i.test(f.codigo) && f.tipo !== 'gift_voucher' ? 'bono' : 'pagado';
+}
+
+function montar(filas, compras) {
+  const porId = Object.fromEntries(compras.map((c) => [c.id.slice(-8), c]));
+  const pedidos = filas.map((f) => {
+    const esBono = f.tipo === 'gift_voucher' && !f.convertido;
+    const estado = estadoPedido(f);
+    const compra = f.tipo === 'gift_voucher' ? porId[f.id] : null;
+    return {
+      id: f.id, tipo: esBono ? 'bono' : 'reserva', nombre: f.nombre || f.email || '', tel: f.telefono || '',
+      taller: tipoDe(esBono ? f.taller : f.clave ? TALLERES[f.clave].taller : f.tallerCompra),
+      fecha: esBono || !f.clave ? '' : f.clave,
+      plazas: estado === 'aplazado' ? f.cantidad : f.plazas, importe: f.importe, reembolsado: f.reembolsado,
+      creado: f.creado * 1000, estado, origen: f.origen, codigo: f.codigo || '',
+      codigos: compra ? compra.codigos.map((c) => c.codigo) : [],
+    };
+  });
+
+  // Dónde se ha canjeado cada código: el pedido que se pagó con él.
+  const canjes = {};
+  pedidos.forEach((p) => {
+    if (/^KARAMA-/i.test(p.codigo) && p.estado !== 'reembolsado') canjes[p.codigo.toUpperCase()] = { fecha: p.fecha, taller: p.taller, nombre: p.nombre, tipo: p.tipo, estado: p.estado };
+  });
+  const tallerDeCupon = (id) => tipoDe(Object.keys(TIPOS_TALLER).find((t) => TIPOS_TALLER[t].cupon && process.env[TIPOS_TALLER[t].cupon] === id));
+  const ESTADO = { usado: 'canjeado', 'sin usar': 'libre' };
+  const bonos = compras.flatMap((c) => c.codigos.map((b) => ({
+    codigo: b.codigo, taller: c.taller || tallerDeCupon(b.cupon), nombre: c.nombre || c.email || '', tel: c.telefono || '',
+    comprado: b.creado * 1000, caduca: b.caduca ? Date.parse(b.caduca) : 0,
+    aMano: c.id === 'sueltos',
+    estado: c.id !== 'sueltos' && !c.importe ? 'prueba' : (ESTADO[b.estado] || b.estado),
+    canje: canjes[b.codigo.toUpperCase()] || null,
+  })));
+
+  return {
+    ahora: Date.now(), completo: true,
+    talleres: Object.fromEntries(Object.keys(TIPOS_TALLER).map((t) => [t, { n: TIPOS_TALLER[t].nombre.replace(/^Taller de /, '').replace(/^./, (x) => x.toUpperCase()), p: TIPOS_TALLER[t].precio / 100 }])),
+    fechas: Object.keys(TALLERES).map((k) => ({ k, taller: tipoDe(TALLERES[k].taller), inicio: Date.parse(TALLERES[k].inicio), plazas: TALLERES[k].plazas, extra: TALLERES[k].extra || 0, extraNombre: TALLERES[k].extraNombre || '', cerrada: !!TALLERES[k].cerrada }))
+      .sort((a, b) => a.inicio - b.inicio),
+    pedidos, bonos,
+  };
+}
+
+// Quita todo lo que identifica a una clienta o permite usar un bono.
+function sinPrivados(d) {
+  const oculto = (c) => (/^KARAMA-/i.test(c) ? 'KARAMA-······' : '');
+  return {
+    ...d, completo: false,
+    fechas: d.fechas.map((f) => ({ ...f, extraNombre: '' })),
+    pedidos: d.pedidos.map((p) => ({ ...p, nombre: '', tel: '', codigo: oculto(p.codigo), codigos: [] })),
+    bonos: d.bonos.map((b) => ({ ...b, codigo: oculto(b.codigo), nombre: '', tel: '', canje: b.canje && { ...b.canje, nombre: '' } })),
+  };
+}
+
+async function leerDatos(fresco) {
+  if (!fresco && copia && Date.now() - copia.cuando < COPIA_MS) return copia.datos;
+  const [filas, compras] = await Promise.all([analizarTodo({ desde: DESDE, panel: true }), leerBonos()]);
+  copia = { cuando: Date.now(), datos: montar(filas, compras) };
+  return copia.datos;
+}
+
+const PAGINA = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Panel de Karama</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/assets/panel/panel.css"></head>
+<body>
+<header><div class="w"><div class="top"><h1>Panel de Karama</h1><label style="font-size:14px">Compras de <select id="per"><option value="t">Todo</option><option value="m">Este mes</option><option value="a">El mes pasado</option></select></label><button id="act">Actualizar</button><span id="hora" role="status" style="font-size:14px"></span></div><div class="kp" id="kp"></div></div></header>
+<div class="eje" id="aviso" role="status"></div>
+<nav><div class="w" id="nav"></div></nav>
+<main class="w" id="main">
+<p class="va" id="carga" role="status">Leyendo los pedidos de Stripe. La primera vez tarda unos segundos.</p>
+<section id="s-talleres" hidden><div class="ch" id="tt"></div><div id="tl"></div></section>
+<section id="s-pedidos" hidden><div class="f">
+<label class="q">Buscar<input id="pq" type="search" placeholder="Nombre, teléfono o código"></label><label>Taller<select id="pt"></select></label><label>Fecha del taller<select id="pf"></select></label><label>Estado<select id="pe"></select></label><label>Origen<select id="po"></select></label><button class="lim" id="pl">Quitar filtros</button></div><p class="sum" id="ps" role="status"></p><div class="tb" id="pr"></div><button class="mas" id="pm">Ver más pedidos</button></section>
+<section id="s-bonos" hidden><div class="ch" id="bc"></div><div class="f"><label class="q">Buscar<input id="bq" type="search" placeholder="Código, compradora o quien lo canjeó"></label><label>Taller<select id="bt"></select></label></div><p class="sum" id="bs" role="status"></p><div class="tb" id="br"></div><button class="mas" id="bm">Ver más bonos</button></section>
+<section id="s-origen" hidden><h2>De dónde vienen las ventas</h2><div class="tb" id="ol"></div><h2>Ventas desde los correos</h2><div class="tb" id="oc"></div><p class="sum" style="margin-top:12px">Pulsa en cualquier origen para ver sus pedidos.</p></section>
+</main>
+<script src="/assets/panel/panel.js"></script></body></html>`;
+
 module.exports = async (req, res) => {
-  if ((req.query || {}).clave !== CLAVE) return res.status(403).send('Falta la clave');
-
-  try {
-    const filas = await analizarTodo();
-    const disp = await getDisponibilidad();
-
-    const td = 'style="padding:6px 10px;border-bottom:1px solid #ddd;"';
-    const th = 'style="text-align:left;padding:6px 10px;border-bottom:2px solid #2E2622;"';
-    // De qué taller es cada fecha / cada pedido.
-    const NOMBRE = Object.fromEntries(Object.keys(TIPOS_TALLER).map((t) => [t, TIPOS_TALLER[t].nombre]));
-    const tallerDe = (k) => (TALLERES[k] && TALLERES[k].taller) || 'velas';
-    const tallerFila = (f) => (f.tipo === 'gift_voucher' ? (f.taller || 'velas') : (f.clave ? tallerDe(f.clave) : '—'));
-
-    const cabecera = `<tr><th ${th}>Fecha</th><th ${th}>Personas web</th><th ${th}>Extra</th><th ${th}>Ocupadas</th><th ${th}>Quedan</th><th ${th}>Estado</th></tr>`;
-    const resumenDe = (t) => Object.keys(TALLERES).filter((k) => tallerDe(k) === t).map((k) => {
-      const d = disp[k];
-      return `<tr><td ${td}><b>${k}</b></td><td ${td}>${d.vendidas}</td><td ${td}>${d.extra}</td><td ${td}><b>${d.ocupadas} / ${d.plazas}</b></td><td ${td}>${d.quedan}</td><td ${td}>${d.motivo || ''}</td></tr>`;
-    }).join('') + (() => {
-      const b = filas.filter((f) => f.venta && (f.taller || 'velas') === t);
-      const n = b.reduce((a, f) => a + f.plazas, 0);
-      const e = b.reduce((a, f) => a + f.importe, 0);
-      return `<tr><td ${td}><b>Bonos regalo</b></td><td ${td}>${n} vendidos</td><td ${td}></td><td ${td}><b>${e.toFixed(2)} €</b></td><td ${td}></td><td ${td}>no ocupan plaza</td></tr>`;
-    })();
-    // Ventas que vienen de los correos de recuperación (solo pedidos que cuentan).
-    const deCorreo = {};
-    filas.filter((f) => (f.cuenta || f.venta) && f.origen && f.origen.startsWith('email-')).forEach((f) => {
-      const k = f.origen.slice(6);
-      deCorreo[k] = deCorreo[k] || { pedidos: 0, plazas: 0, euros: 0 };
-      deCorreo[k].pedidos += 1; deCorreo[k].plazas += f.plazas; deCorreo[k].euros += f.importe;
-    });
-    const correos = Object.keys(deCorreo).sort().map((k) => `<tr><td ${td}><b>${k}</b></td><td ${td}>${deCorreo[k].pedidos}</td><td ${td}>${deCorreo[k].plazas}</td><td ${td}><b>${deCorreo[k].euros.toFixed(2)} €</b></td></tr>`).join('')
-      || `<tr><td ${td} colspan="4">Todavía no hay ventas que vengan de los correos.</td></tr>`;
-    const tablaCorreos = `<h3 style="margin:18px 0 8px;">Ventas desde los correos de recuperación</h3><table style="border-collapse:collapse;margin-bottom:22px;"><tr><th ${th}>Correo</th><th ${th}>Pedidos</th><th ${th}>Plazas / bonos</th><th ${th}>Importe</th></tr>${correos}</table>`;
-    const resumen = Object.keys(NOMBRE).map((t) => `<h3 style="margin:18px 0 8px;">${NOMBRE[t]}</h3><table style="border-collapse:collapse;margin-bottom:22px;">${cabecera}${resumenDe(t)}</table>`).join('');
-
-    const orden = Object.keys(TALLERES);
-    filas.sort((a, b) => a.creado - b.creado); // por fecha de compra: los más nuevos, abajo
-    const ok = (f) => f.cuenta || f.venta;
-    const rows = filas.map((f) => `<tr style="${ok(f) ? '' : 'color:#aaa;'}">
-      <td ${td}>${f.tipo === 'gift_voucher' ? 'Bono regalo' : (f.clave || '—')}</td><td ${td}>${tallerFila(f) === '—' ? '—' : NOMBRE[tallerFila(f)].replace('Taller de ', '')}</td><td ${td}>${ok(f) ? '✅ SÍ' : '❌ NO'}</td><td ${td}>${f.plazas}</td>
-      <td ${td}>${f.motivo}</td><td ${td}>${fechaMadrid(f.creado)}</td><td ${td}>${f.importe.toFixed(2)} €</td>
-      <td ${td}>${f.reembolsado ? f.reembolsado.toFixed(2) + ' €' : ''}</td><td ${td}>${f.codigo}</td><td ${td}>${f.tipo}</td><td ${td}>${f.origen ? (f.origen.startsWith('email-') ? '✉️ ' + f.origen.slice(6) : f.origen) : '—'}</td><td ${td}>${f.id}</td></tr>`).join('');
-
+  const q = req.query || {};
+  const modo = acceso(q.clave);
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Robots-Tag', 'noindex');
+  if (!modo) return res.status(403).send('Falta la clave o no es correcta');
+  if (!q.datos) {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).send(`<!doctype html><meta charset="utf-8"><body style="font-family:Arial,sans-serif;font-size:13px;color:#2E2622;padding:20px;">
-      <h2>Resumen por fecha</h2>
-      ${resumen}
-      ${tablaCorreos}
-      <h2>Pedido por pedido</h2>
-      <table style="border-collapse:collapse;"><tr><th ${th}>Fecha taller</th><th ${th}>Taller</th><th ${th}>¿Cuenta?</th><th ${th}>Personas</th><th ${th}>Motivo</th><th ${th}>Creado</th><th ${th}>Importe</th><th ${th}>Reembolsado</th><th ${th}>Código</th><th ${th}>Tipo</th><th ${th}>Origen</th><th ${th}>ID</th></tr>${rows}</table>
-    </body>`);
+    return res.status(200).send(PAGINA);
+  }
+  try {
+    const d = await leerDatos(q.fresco === '1');
+    return res.status(200).json(modo === 'completo' ? d : sinPrivados(d));
   } catch (err) {
-    console.error(err);
-    return res.status(500).send('Error: ' + err.message);
+    console.error('Error en el panel de pedidos:', err);
+    return res.status(500).json({ error: 'No se han podido leer los pedidos' });
   }
 };
+
+module.exports.montar = montar;
+module.exports.sinPrivados = sinPrivados;
