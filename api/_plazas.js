@@ -13,7 +13,7 @@
 //   ✘ Compras de bonos regalo (no tienen fecha).
 //   ✘ Pedidos cuyo ID esté en EXCLUIR.
 //   ↪ Si el pago tiene el metadato "fecha_nueva", cuenta en esa fecha (cambio de fecha).
-// Comprobar pedido a pedido: /api/revision?clave=karama2026
+// Comprobar pedido a pedido: /api/revision (panel de pedidos)
 
 const Stripe = require('stripe');
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
@@ -290,6 +290,8 @@ async function codigoDescuento(session) {
 // Analiza un pedido y dice si ocupa plazas, en qué fecha, cuántas y por qué.
 // opts.solo = clave de una fecha: modo rápido (lo usa el pago). Solo analiza a fondo
 // los pedidos de esa fecha; los demás se descartan sin más llamadas a Stripe.
+// opts.panel = true (panel de pedidos): lee el código en cualquier pedido con descuento,
+// también si se canjeó un bono pagando una diferencia.
 async function analizarSesion(s, opts = {}) {
   const m = s.metadata || {};
   const out = {
@@ -303,6 +305,9 @@ async function analizarSesion(s, opts = {}) {
   out.email = cd.email || '';
   out.telefono = cd.phone || '';
   out.origen = m.origen || ''; // web, ig, fb, email-correo1…
+  out.cantidad = parseInt(m.quantity, 10) || 0; // lo comprado, aunque ya no ocupe plaza
+  out.tallerCompra = tipoDe(m.taller || (TALLERES[m.date_key] || {}).taller);
+  if (opts.panel && s.total_details && s.total_details.amount_discount > 0) out.codigo = await codigoDescuento(s);
   if (m.type === 'gift_voucher') {
     // Compra de bono regalo: es una venta, pero no ocupa plaza en ninguna fecha.
     const ch = s.payment_intent && s.payment_intent.latest_charge;
@@ -374,7 +379,7 @@ async function analizarSesion(s, opts = {}) {
   if (out.reembolsado > 0) out.plazas = Math.max(0, out.plazas - Math.round((out.reembolsado * 100) / (TALLERES[out.clave].precio || TIPOS_TALLER[tipoDe(TALLERES[out.clave].taller)].precio)));
 
   if (!s.amount_total) {
-    out.codigo = await codigoDescuento(s);
+    out.codigo = out.codigo || await codigoDescuento(s);
     if (!/^KARAMA-/i.test(out.codigo)) { out.motivo = '0 € sin bono regalo (prueba)'; return out; }
     if (EXCLUIR_CODIGOS.includes(out.codigo.toUpperCase())) { out.motivo = 'excluido a mano'; return out; }
   }
@@ -385,7 +390,7 @@ async function analizarSesion(s, opts = {}) {
 }
 
 async function analizarTodo(opts = {}) {
-  const desde = Math.floor(Date.now() / 1000) - DIAS_ATRAS * 86400;
+  const desde = opts.desde || Math.floor(Date.now() / 1000) - DIAS_ATRAS * 86400;
   const sesiones = [];
   await stripe.checkout.sessions
     .list({ status: 'complete', created: { gte: desde }, limit: 100, expand: ['data.payment_intent.latest_charge'] })

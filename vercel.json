@@ -17,6 +17,9 @@
     "api/resenas.js": {
       "maxDuration": 60
     },
+    "api/revision.js": {
+      "maxDuration": 60
+    },
     "api/recordatorio.js": {
       "maxDuration": 60
     },
