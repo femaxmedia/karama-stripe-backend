@@ -21,7 +21,7 @@ const etq = (p) => `<span class="e ${EST[p.estado][1]}">${EST[p.estado][0]}</spa
 
 function kpis() {
   const p = pedidos.filter((x) => enPer(x.creado)), b = bonos.filter((x) => enPer(x.comprado) && !['anulado', 'prueba'].includes(estB(x)));
-  $('kp').innerHTML = [[eur(p.reduce((a, x) => a + neto(x), 0)), 'ingresos'], [p.filter((x) => x.tipo === 'reserva' && vale(x)).reduce((a, x) => a + x.plazas, 0), 'plazas reservadas'], [b.filter((x) => !x.aMano).length, 'bonos vendidos'], [b.filter((x) => estB(x) === 'libre').length, 'bonos por canjear']].map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('');
+  $('kp').innerHTML = [[eur(p.reduce((a, x) => a + neto(x), 0)), 'ingresos'], [p.filter((x) => x.tipo === 'reserva' && vale(x)).reduce((a, x) => a + x.plazas, 0), 'plazas reservadas'], [p.filter((x) => x.tipo === 'bono' && vale(x)).reduce((a, x) => a + x.plazas, 0), 'bonos vendidos'], [b.filter((x) => estB(x) === 'libre').length, 'bonos por canjear']].map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('');
 }
 function talleres() {
   $('tt').innerHTML = [['', 'Todos'], ...Object.entries(T).map(([k, t]) => [k, t.n])].map(([k, n]) => `<button data-tt="${k}" aria-pressed="${S.tt === k}">${esc(n)}</button>`).join('');
