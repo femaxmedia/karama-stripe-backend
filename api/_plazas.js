@@ -370,8 +370,8 @@ async function analizarSesion(s, opts = {}) {
     }
   }
 
-  if (!out.clave) { out.motivo = 'sin fecha reconocida'; return out; }
   if (EXCLUIR.includes(out.id)) { out.motivo = 'excluido a mano'; return out; }
+  if (!out.clave) { out.motivo = 'sin fecha reconocida'; return out; }
 
   const charge = s.payment_intent && s.payment_intent.latest_charge;
   out.reembolsado = ((charge && charge.amount_refunded) || 0) / 100;
