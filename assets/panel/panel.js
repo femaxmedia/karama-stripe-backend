@@ -11,7 +11,7 @@ const EST = { pagado: ['Pagado', 'ok'], bono: ['Con bono', ''], reembolsado: ['R
 const ORI = { web: 'Web', ig: 'Instagram', fb: 'Facebook', 'chatgpt.com': 'ChatGPT', 'email-newsletter1': 'Newsletter de octubre, correo 1', 'email-newsletter2': 'Newsletter de octubre, correo 2', 'email-correo1': 'Correo de recuperación', newsletter: 'Newsletter de Navidad', '': 'Sin dato (antes de medirlo)' };
 const ori = (o) => ORI[o] ?? o, esCorreo = (o) => o.startsWith('email-') || o === 'newsletter';
 const vale = (p) => !['prueba', 'reembolsado', 'revisar'].includes(p.estado), neto = (p) => p.estado === 'prueba' ? 0 : p.importe - p.reembolsado;
-const S = { tab: 'talleres', per: 't', tt: '', be: '', pn: 40, bn: 40 };
+const S = { tab: 'talleres', per: 't', hoy: false, tt: '', be: '', pn: 40, bn: 40 };
 const enPer = (t) => S.per === 't' || mes(t) === mes(S.per === 'm' ? ahora : new Date(new Date(ahora).getFullYear(), new Date(ahora).getMonth() - 1, 15).getTime());
 const estB = (b) => b.estado, pronto = (b) => estB(b) === 'libre' && b.caduca && b.caduca - ahora < 30 * DIA;
 const quien = (n) => `<b>${esc(n || (completo ? 'Sin nombre' : 'Nombre oculto'))}</b>`;
@@ -25,27 +25,32 @@ function kpis() {
 }
 function talleres() {
   $('tt').innerHTML = [['', 'Todos'], ...Object.entries(T).map(([k, t]) => [k, t.n])].map(([k, n]) => `<button data-tt="${k}" aria-pressed="${S.tt === k}">${esc(n)}</button>`).join('');
-  const fila = (f) => {
+  const fila = (f, i) => {
     const ps = pedidos.filter((p) => p.fecha === f.k && vale(p) && p.tipo === 'reserva' && p.estado !== 'aplazado').sort((a, b) => a.creado - b.creado), oc = ps.reduce((a, p) => a + p.plazas, 0) + f.extra, q = Math.max(0, f.plazas - oc), pas = f.inicio < ahora;
     const filas = ps.map((p) => ({ t: [`${quien(p.nombre)}<small>${tel(p.tel)}</small>`, p.plazas, etq(p), eur(neto(p)), dia(p.creado)] }));
     if (f.extra < 0) filas.push({ t: ['<b>Plazas liberadas a mano</b><small>Canceladas sin reembolso en Stripe</small>', f.extra, '<span class="e no">A mano</span>', '', ''] });
     if (f.extra > 0) filas.push({ t: [`<b>${esc(f.extraNombre || 'Reserva aparte')}</b><small>Apuntada a mano, fuera de la web</small>`, f.extra, '<span class="e no">A mano</span>', '', ''] });
-    return `<details class="d" data-k="${f.k}"><summary><div><b>${may(larga(f.inicio))}</b><small>${esc(T[f.taller].n)}, ${hora(f.inicio)} h</small></div><div><div class="oc"><span>${oc} de ${f.plazas} plazas</span></div><div class="bar"><i style="width:${Math.min(100, 100 * oc / f.plazas)}%"></i></div></div><div>${pas ? '<span class="e no">Pasado</span>' : f.cerrada ? '<span class="e pr">Cerrado</span>' : q ? `<span class="e ${q <= 3 ? 'av' : 'ok'}">${q === 1 ? 'Queda 1' : 'Quedan ' + q}</span>` : '<span class="e pr">Completo</span>'}</div></summary>${pinta(['Clienta', 'Plazas', 'Estado', 'Importe', 'Comprado'], filas, 'Todavía no hay reservas para esta fecha.')}</details>`;
+    return `<details class="d" style="order:${i}" data-k="${f.k}"><summary><div><b>${may(larga(f.inicio))}</b><small>${esc(T[f.taller].n)}, ${hora(f.inicio)} h</small></div><div><div class="oc"><span>${oc} de ${f.plazas} plazas</span></div><div class="bar"><i style="width:${Math.min(100, 100 * oc / f.plazas)}%"></i></div></div><div>${pas ? '<span class="e no">Pasado</span>' : f.cerrada ? '<span class="e pr">Cerrado</span>' : q ? `<span class="e ${q <= 3 ? 'av' : 'ok'}">${q === 1 ? 'Queda 1' : 'Quedan ' + q}</span>` : '<span class="e pr">Completo</span>'}</div></summary>${pinta(['Clienta', 'Plazas', 'Estado', 'Importe', 'Comprado'], filas, 'Todavía no hay reservas para esta fecha.')}</details>`;
   };
+  // Dos columnas sueltas: al abrir un taller solo baja la suya. En pantallas estrechas se juntan y «order» mantiene las fechas en orden.
+  const cols = (l) => { const h = l.map(fila); return `<div class="dc">${[0, 1].map((c) => `<div>${h.filter((x, i) => i % 2 === c).join('')}</div>`).join('')}</div>`; };
   const fs = fechas.filter((f) => !S.tt || f.taller === S.tt), prox = fs.filter((f) => f.inicio >= ahora), pas = fs.filter((f) => f.inicio < ahora).reverse(), ap = pedidos.filter((p) => p.estado === 'aplazado' && (!S.tt || p.taller === S.tt));
-  $('tl').innerHTML = (prox.map(fila).join('') || '<p class="va">No hay fechas próximas de este taller.</p>')
+  $('tl').innerHTML = (prox.length ? cols(prox) : '<p class="va">No hay fechas próximas de este taller.</p>')
     + (ap.length ? `<h2 style="margin:28px 0 12px">Aplazados, sin fecha nueva</h2><div class="tb">${pinta(['Clienta', 'Taller', 'Plazas', 'Importe', 'Comprado'], ap.map((p) => ({ t: [`${quien(p.nombre)}<small>${tel(p.tel)}</small>`, esc(T[p.taller].n), p.plazas, eur(neto(p)), dia(p.creado)] })), '')}</div>` : '')
-    + (pas.length ? `<details class="pas"><summary>Ver ${pl(pas.length, 'taller pasado', 'talleres pasados')}</summary>${pas.map(fila).join('')}</details>` : '');
+    + (pas.length ? `<details class="pas"><summary>Ver ${pl(pas.length, 'taller pasado', 'talleres pasados')}</summary>${cols(pas)}</details>` : '');
 }
 const op = (l) => l.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('');
 function opFechas() { const v = $('pf').value; $('pf').innerHTML = op([['', 'Todas'], ['_bono', 'Compra de bono'], ['_ap', 'Aplazado, sin fecha'], ...fechas.filter((f) => !$('pt').value || f.taller === $('pt').value).map((f) => [f.k, `${corta(f.inicio)}, ${hora(f.inicio)} (${T[f.taller].n})`])]); $('pf').value = v; if ($('pf').selectedIndex < 0) $('pf').value = ''; }
 function listaPedidos() {
   const q = norm($('pq').value.trim()), t = $('pt').value, f = $('pf').value, e = $('pe').value, o = $('po').value, qn = q.replace(/\s/g, '');
-  const l = pedidos.filter((p) => enPer(p.creado) && (!t || p.taller === t) && (!f || (f === '_bono' ? p.tipo === 'bono' : f === '_ap' ? p.estado === 'aplazado' : p.fecha === f)) && (!e || p.estado === e) && (o === '*' || p.origen === o)
+  // «Hoy» manda sobre el periodo de arriba: con «El mes pasado» elegido también tiene que enseñar los de hoy.
+  const deHoy = (p) => dia(p.creado) === dia(ahora);
+  $('ph').innerHTML = [['', 'Todos los días'], ['1', `Hoy (${pedidos.filter((p) => deHoy(p) && p.estado !== 'prueba').length})`]].map(([k, n]) => `<button data-ph="${k}" aria-pressed="${S.hoy === !!k}">${n}</button>`).join('');
+  const l = pedidos.filter((p) => (S.hoy ? deHoy(p) : enPer(p.creado)) && (!t || p.taller === t) && (!f || (f === '_bono' ? p.tipo === 'bono' : f === '_ap' ? p.estado === 'aplazado' : p.fecha === f)) && (!e || p.estado === e) && (o === '*' || p.origen === o)
     && (!q || norm(p.nombre).includes(q) || p.tel.replace(/\s/g, '').includes(qn) || [p.codigo, ...(p.codigos || [])].some((c) => c.toLowerCase().includes(q)))).sort((a, b) => b.creado - a.creado);
   const ok = l.filter(vale), pr = l.filter((p) => p.estado === 'prueba').length, sum = (tp) => ok.filter((p) => p.tipo === tp).reduce((a, p) => a + p.plazas, 0);
   $('ps').innerHTML = `<b>${pl(l.length - pr, 'pedido')}</b>, ${pl(sum('reserva'), 'plaza')}, ${pl(sum('bono'), 'bono')} y <b>${eur(l.reduce((a, p) => a + neto(p), 0))}</b>` + (pr ? `. Además hay ${pl(pr, 'prueba')}, que no ${pr === 1 ? 'suma' : 'suman'}.` : '') + (l.some((p) => p.estado === 'revisar') ? ' Los marcados «Revisar» no tienen un taller reconocido: su importe suma, pero no sus plazas.' : '');
-  $('pr').innerHTML = pinta(['Clienta', 'Comprado', 'Taller', 'Plazas', 'Importe', 'Estado', 'Origen'], l.slice(0, S.pn).map((p) => ({ c: p.estado === 'prueba' ? 'pr' : '', t: [`${quien(p.nombre)}<small>${tel(p.tel)}</small>`, `${dia(p.creado)}<small>${hora(p.creado)} h</small>`, esc(T[p.taller].n) + `<small>${p.tipo === 'bono' ? 'Compra de bono' : F[p.fecha] ? may(corta(F[p.fecha].inicio)) + ', ' + hora(F[p.fecha].inicio) + ' h' : 'Sin fecha'}</small>`, p.plazas, eur(p.importe) + (p.reembolsado ? `<small>devueltos ${eur(p.reembolsado)}</small>` : ''), etq(p) + (p.codigos || []).map((c) => `<small><button class="lk" data-bono="${esc(c)}">${esc(c)}</button></small>`).join(''), esc(ori(p.origen))] })), 'No hay pedidos con estos filtros.');
+  $('pr').innerHTML = pinta(['Clienta', 'Comprado', 'Taller', 'Plazas', 'Importe', 'Estado', 'Origen'], l.slice(0, S.pn).map((p) => ({ c: p.estado === 'prueba' ? 'pr' : '', t: [`${quien(p.nombre)}<small>${tel(p.tel)}</small>`, `${dia(p.creado)}<small>${hora(p.creado)} h</small>`, esc(T[p.taller].n) + `<small>${p.tipo === 'bono' ? 'Compra de bono' : F[p.fecha] ? may(corta(F[p.fecha].inicio)) + ', ' + hora(F[p.fecha].inicio) + ' h' : 'Sin fecha'}</small>`, p.plazas, eur(p.importe) + (p.reembolsado ? `<small>devueltos ${eur(p.reembolsado)}</small>` : ''), etq(p) + (p.codigos || []).map((c) => `<small><button class="lk" data-bono="${esc(c)}">${esc(c)}</button></small>`).join(''), esc(ori(p.origen))] })), S.hoy ? 'Hoy no hay pedidos con estos filtros.' : 'No hay pedidos con estos filtros.');
   $('pm').hidden = l.length <= S.pn;
 }
 const CB = [['', 'Todos', () => true], ['libre', 'Sin canjear', (b) => estB(b) === 'libre'], ['pronto', 'Caducan en 30 días', pronto], ['canjeado', 'Canjeados', (b) => estB(b) === 'canjeado'], ['caducado', 'Caducados', (b) => estB(b) === 'caducado'], ['anulado', 'Anulados', (b) => estB(b) === 'anulado'], ['prueba', 'Pruebas', (b) => estB(b) === 'prueba']];
@@ -72,7 +77,7 @@ const TABS = { talleres: 'Talleres', pedidos: 'Pedidos', bonos: 'Bonos', origen:
 function ver(t) { S.tab = TABS[t] ? t : 'talleres'; $('nav').innerHTML = Object.entries(TABS).map(([k, n]) => `<a href="#${k}"${k === S.tab ? ' aria-current="page"' : ''}>${n}</a>`).join(''); for (const k in TABS) $('s-' + k).hidden = !listo || k !== S.tab; }
 function todo() { kpis(); talleres(); listaPedidos(); listaBonos(); origen(); }
 function ir(t) { if (location.hash === '#' + t) ver(t); else location.hash = t; scrollTo(0, 0); }
-function limpia() { ['pq', 'pt', 'pf', 'pe'].forEach((i) => $(i).value = ''); $('po').value = '*'; S.pn = 40; opFechas(); }
+function limpia() { ['pq', 'pt', 'pf', 'pe'].forEach((i) => $(i).value = ''); $('po').value = '*'; S.hoy = false; S.pn = 40; opFechas(); }
 $('po').innerHTML = op([['*', 'Todos']]);
 // Rellena los desplegables sin perder lo que estuviera elegido.
 function opciones() {
@@ -86,8 +91,9 @@ for (const i of ['pf', 'pe', 'po']) $(i).onchange = () => { S.pn = 40; listaPedi
 $('pq').oninput = () => { S.pn = 40; listaPedidos(); }; $('bq').oninput = $('bt').onchange = () => { S.bn = 40; listaBonos(); };
 $('pl').onclick = () => { limpia(); listaPedidos(); }; $('pm').onclick = () => { S.pn += 40; listaPedidos(); }; $('bm').onclick = () => { S.bn += 40; listaBonos(); };
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-tt],[data-be],[data-bono],[data-or]'); if (!b) return; const d = b.dataset;
-  if ('tt' in d) { S.tt = d.tt; talleres(); document.querySelector(`[data-tt="${d.tt}"]`).focus(); }
+  const b = e.target.closest('[data-ph],[data-tt],[data-be],[data-bono],[data-or]'); if (!b) return; const d = b.dataset;
+  if ('ph' in d) { S.hoy = !!d.ph; S.pn = 40; listaPedidos(); document.querySelector(`[data-ph="${d.ph}"]`).focus(); }
+  else if ('tt' in d) { S.tt = d.tt; talleres(); document.querySelector(`[data-tt="${d.tt}"]`).focus(); }
   else if ('be' in d) { S.be = d.be; S.bn = 40; listaBonos(); document.querySelector(`[data-be="${d.be}"]`).focus(); }
   else if ('bono' in d) { S.be = ''; S.per = $('per').value = 't'; $('bt').value = ''; $('bq').value = d.bono; todo(); ir('bonos'); }
   else { limpia(); $('po').value = d.or; listaPedidos(); ir('pedidos'); }

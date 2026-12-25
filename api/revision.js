@@ -104,7 +104,7 @@ const PAGINA = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta
 <main class="w" id="main">
 <p class="va" id="carga" role="status">Leyendo los pedidos de Stripe. La primera vez tarda unos segundos.</p>
 <section id="s-talleres" hidden><div class="ch" id="tt"></div><div id="tl"></div></section>
-<section id="s-pedidos" hidden><div class="f">
+<section id="s-pedidos" hidden><div class="ch" id="ph"></div><div class="f">
 <label class="q">Buscar<input id="pq" type="search" placeholder="Nombre, teléfono o código"></label><label>Taller<select id="pt"></select></label><label>Fecha del taller<select id="pf"></select></label><label>Estado<select id="pe"></select></label><label>Origen<select id="po"></select></label><button class="lim" id="pl">Quitar filtros</button></div><p class="sum" id="ps" role="status"></p><div class="tb" id="pr"></div><button class="mas" id="pm">Ver más pedidos</button></section>
 <section id="s-bonos" hidden><div class="ch" id="bc"></div><div class="f"><label class="q">Buscar<input id="bq" type="search" placeholder="Código, compradora o quien lo canjeó"></label><label>Taller<select id="bt"></select></label></div><p class="sum" id="bs" role="status"></p><div class="tb" id="br"></div><button class="mas" id="bm">Ver más bonos</button></section>
 <section id="s-origen" hidden><h2>De dónde vienen las ventas</h2><div class="tb" id="ol"></div><h2>Ventas desde los correos</h2><div class="tb" id="oc"></div><p class="sum" style="margin-top:12px">Pulsa en cualquier origen para ver sus pedidos.</p></section>
