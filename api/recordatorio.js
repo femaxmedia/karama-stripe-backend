@@ -19,13 +19,14 @@
 //    = clave del taller), así nadie lo recibe dos veces.
 //  - Mientras ACTIVO = false NO se envía nada a clientas (solo pruebas).
 //
-// Pruebas (todas piden ?clave=karama2026):
-//  /api/recordatorio?clave=karama2026&ver=1              → quién lo recibiría ahora (no envía)
-//  /api/recordatorio?clave=karama2026&ver=1&fecha=ene24  → quién lo recibiría de esa fecha (no envía)
-//  /api/recordatorio?clave=karama2026&prueba=tu@email.com&fecha=ene24&nombre=Virginia&plazas=2
+// Pruebas (todas piden la clave del panel, guardada en Vercel):
+//  /api/recordatorio?clave=LA_CLAVE&ver=1              → quién lo recibiría ahora (no envía)
+//  /api/recordatorio?clave=LA_CLAVE&ver=1&fecha=ene24  → quién lo recibiría de esa fecha (no envía)
+//  /api/recordatorio?clave=LA_CLAVE&prueba=tu@email.com&fecha=ene24&nombre=Virginia&plazas=2
 //        → te manda el correo de ejemplo solo a ti (no marca nada)
 
 const { stripe, TALLERES, analizarSesion, DIAS_ATRAS, nombreTaller } = require('./_plazas');
+const { accesoCorreos } = require('./_acceso');
 
 // ⬇⬇⬇ CAMBIAR A true CUANDO ROSARIO DÉ EL OK ⬇⬇⬇
 const ACTIVO = true;
@@ -37,7 +38,6 @@ const ACTIVO = true;
 const PRUEBA_EMAIL = 'alejandro.femaxmedia@gmail.com';
 const TALLERES_PRUEBA = {};
 
-const CLAVE = 'karama2026';
 const HORAS_MIN = 6;   // no se manda si al taller le quedan menos de 6 h
 const HORAS_MAX = 30;  // ni si le quedan más de 30 h
 const ASUNTO = '¡Mañana nos vemos en Karama! 🕯️🤍';
@@ -258,10 +258,9 @@ async function destinatarios(clavesTodas) {
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  const q = req.query || {};
-  const esCron = process.env.CRON_SECRET && req.headers.authorization === `Bearer ${process.env.CRON_SECRET}`;
-  const esCronSinSecreto = !process.env.CRON_SECRET && /vercel-cron/i.test(req.headers['user-agent'] || '');
-  if (!esCron && !esCronSinSecreto && q.clave !== CLAVE) return res.status(401).json({ error: 'No autorizado' });
+  const acceso = accesoCorreos(req);
+  if (!acceso) return res.status(401).json({ error: 'No autorizado' });
+  const q = acceso === 'clave' ? req.query : {};
 
   try {
     // 1) Prueba de diseño: solo a un email, no toca Stripe.
@@ -303,9 +302,10 @@ module.exports = async (req, res) => {
       await esperar(600); // Resend admite ~2 envíos por segundo
     }
     console.log('Recordatorios enviados:', enviados.length, 'errores:', errores.length);
+    if (acceso === 'cron') return res.status(200).json({ ok: true, enviados: enviados.length, errores: errores.length });
     return res.status(200).json({ ok: true, activo: ACTIVO, talleres: claves, enviados, errores });
   } catch (err) {
     console.error('Error en recordatorio:', err);
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({ error: acceso === 'cron' ? 'Error interno' : err.message });
   }
 };

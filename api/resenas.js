@@ -16,12 +16,13 @@
 //  - Mientras GOOGLE_REVIEW_URL no tenga el enlace real, NO se envía nada
 //    automáticamente (solo funcionan las pruebas).
 //
-// Pruebas (todas piden ?clave=karama2026):
-//  /api/resenas?clave=karama2026&ver=1              → quién lo recibiría hoy (no envía nada)
-//  /api/resenas?clave=karama2026&ver=1&fecha=nov07  → quién lo recibiría de esa fecha (no envía nada)
-//  /api/resenas?clave=karama2026&prueba=tu@email.com → te manda el correo solo a ti (no marca nada)
+// Pruebas (todas piden la clave del panel, guardada en Vercel):
+//  /api/resenas?clave=LA_CLAVE&ver=1              → quién lo recibiría hoy (no envía nada)
+//  /api/resenas?clave=LA_CLAVE&ver=1&fecha=nov07  → quién lo recibiría de esa fecha (no envía nada)
+//  /api/resenas?clave=LA_CLAVE&prueba=tu@email.com → te manda el correo solo a ti (no marca nada)
 
 const { stripe, TALLERES, analizarSesion, DIAS_ATRAS } = require('./_plazas');
+const { accesoCorreos } = require('./_acceso');
 
 // ⬇⬇⬇ PEGA AQUÍ EL ENLACE DE RESEÑAS DE GOOGLE (el g.page/r/... de Rosario) ⬇⬇⬇
 const GOOGLE_REVIEW_URL = 'https://g.page/r/CQreN5Jr-xcdEAE/review';
@@ -32,7 +33,6 @@ const GOOGLE_REVIEW_URL = 'https://g.page/r/CQreN5Jr-xcdEAE/review';
 const PRUEBA_EMAIL = 'alejandro.femaxmedia@gmail.com';
 const TALLERES_PRUEBA = {};
 
-const CLAVE = 'karama2026';
 const DURACION_HORAS = 3;      // lo que dura un taller (para saber cuándo termina)
 const VENTANA_DIAS = 3;        // talleres terminados hace como mucho estos días
 const ASUNTO = '¿Qué tal tu taller en Karama Candle? 🤍';
@@ -144,10 +144,9 @@ async function destinatarios(clavesTodas) {
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  const q = req.query || {};
-  const esCron = process.env.CRON_SECRET && req.headers.authorization === `Bearer ${process.env.CRON_SECRET}`;
-  const esCronSinSecreto = !process.env.CRON_SECRET && /vercel-cron/i.test(req.headers['user-agent'] || '');
-  if (!esCron && !esCronSinSecreto && q.clave !== CLAVE) return res.status(401).json({ error: 'No autorizado' });
+  const acceso = accesoCorreos(req);
+  if (!acceso) return res.status(401).json({ error: 'No autorizado' });
+  const q = acceso === 'clave' ? req.query : {};
 
   try {
     // 1) Prueba de diseño: solo a un email, no toca Stripe.
@@ -188,9 +187,10 @@ module.exports = async (req, res) => {
       await esperar(600); // Resend admite ~2 envíos por segundo
     }
     console.log('Reseñas enviadas:', enviados.length, 'errores:', errores.length);
+    if (acceso === 'cron') return res.status(200).json({ ok: true, enviados: enviados.length, errores: errores.length });
     return res.status(200).json({ ok: true, enlace_listo: enlaceListo(), talleres: claves, enviados, errores });
   } catch (err) {
     console.error('Error en reseñas:', err);
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({ error: acceso === 'cron' ? 'Error interno' : err.message });
   }
 };
