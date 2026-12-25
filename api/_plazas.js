@@ -233,13 +233,13 @@ const TALLERES = {
   rec_ene17: {
     taller: 'recipientes', precio: 5500,
     inicio: '2027-01-17T10:30:00+01:00',
-    descripcion: `Domingo 17 de enero, 10:30 a 13:30 (Taller de recipientes) · ${ADDRESS}`,
+    descripcion: `Domingo 17 de enero, 10:30 a 13:00 (Taller de recipientes) · ${ADDRESS}`,
     plazas: 15, extra: 0, cerrada: false,
   },
   rec_ene23: {
     taller: 'recipientes', precio: 5500,
     inicio: '2027-01-23T10:30:00+01:00',
-    descripcion: `Sábado 23 de enero, 10:30 a 13:30 (Taller de recipientes) · ${ADDRESS}`,
+    descripcion: `Sábado 23 de enero, 10:30 a 13:00 (Taller de recipientes) · ${ADDRESS}`,
     plazas: 15, extra: 0, cerrada: false,
   },
   // --- TALLER DE VELA POSTRE (60 €) ---
