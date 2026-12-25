@@ -115,6 +115,7 @@
 #kp-full-bleed .kp-select:focus{border-color:var(--ink)}
 #kp-full-bleed .kp-nodates{color:var(--ink-soft);border-color:rgba(46,38,34,.25);background:var(--paper)}
 #kp-full-bleed .kp-left{color:#B97A6B}
+#kp-full-bleed .kp-aviso{background:#F3D8CF;color:#2E2622;border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:14px;line-height:1.5}
 #kp-full-bleed .featured .kp-qty{border-top-color:var(--line)}
 #kp-full-bleed .featured .kp-stepper{border-color:rgba(46,38,34,.18)}
 #kp-full-bleed .kp-btn{border-radius:999px;font-size:14px;letter-spacing:.06em;padding:18px 22px}
@@ -155,6 +156,7 @@
         <ul class="kp-feats" id="kp-feats"></ul>
         <div class="kp-meta">Unibertsitate Etorbidea, 8, Bilbao</div>
         <div class="kp-date">
+          <div class="kp-aviso" id="kp-aviso" role="status" hidden></div>
           <label class="kp-label" for="kp-fecha">Fecha</label>
           <select id="kp-fecha" class="kp-select"><option>Cargando fechas…</option></select>
           <div class="kp-nodates" id="kp-nodates" hidden>Ahora mismo no hay fechas abiertas de esta experiencia. Puedes regalarla con el bono (quien lo reciba elige su día) o elegir otra experiencia arriba.</div>
@@ -236,6 +238,7 @@
   var st = {
     taller: T[q.get('taller')] ? q.get('taller') : 'velas',
     key: q.get('fecha') || null,
+    pedida: q.get('fecha') || null, // la fecha que traía el enlace, para avisar si ya no está libre
     qty: Math.max(1, Math.min(10, parseInt(q.get('plazas'), 10) || 1)),
     gqty: Math.max(1, Math.min(10, parseInt(q.get('bonos'), 10) || 1)),
     fechas: null, busy: false
@@ -252,6 +255,15 @@
   }
   function sel() { var l = dias(); return l.find(function (d) { return d.k === st.key && !d.f.agotado; }) || l.find(function (d) { return !d.f.agotado; }) || null; }
   function precio() { var l = dias(); var s = sel() || l[0]; return (s && s.f.precio) || T[st.taller].precio; }
+
+  // El enlace (por ejemplo, el de un correo) traía una fecha que ya no se puede reservar: se explica por qué sale otra.
+  function aviso(s) {
+    var f = st.pedida && st.fechas && st.fechas[st.pedida];
+    if (!f || !s || s.k === st.pedida || !f.dia || tallerDe(st.pedida, f) !== st.taller) return '';
+    var min = function (d) { return d.charAt(0).toLowerCase() + d.slice(1); };
+    var pasada = f.pasada || Date.parse(f.inicio) <= Date.now();
+    return 'El ' + min(f.dia) + (pasada ? ' ya ha pasado.' : ' ya está completo.') + ' El próximo día con plazas es el ' + min(s.f.dia || s.k) + '. Si te viene mejor otro, elígelo aquí abajo.';
+  }
 
   function render() {
     var t = T[st.taller], s = sel(), l = dias(), loading = st.fechas === null, p = precio();
@@ -273,6 +285,7 @@
         return g + '<option value="' + d.k + '"' + (d.k === s.k ? ' selected' : '') + '>' + (w[3] ? w[0].slice(0, 3) + ' ' + w.slice(1).join(' ') : d.k) + (f.horario ? ' · ' + f.horario.replace('–', ' a ') : '') + tag + '</option>';
       }).join('');
     }
+    var av = aviso(s); $('kp-aviso').hidden = !av; $('kp-aviso').textContent = av;
     var max = s ? Math.max(1, Math.min(10, s.f.quedan)) : 10;
     if (st.qty > max) st.qty = max;
     $('kp-left').hidden = !(s && s.f.ultimas); $('kp-left').textContent = s && s.f.ultimas ? (s.f.quedan === 1 ? 'Queda 1 plaza para este día.' : 'Quedan ' + s.f.quedan + ' plazas para este día.') : '';
@@ -322,7 +335,7 @@
   }
   document.getElementById('kp-full-bleed').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.t) { st.taller = b.dataset.t; st.key = null; $('kp-err').hidden = true; $('kp-gerr').hidden = true; }
+    if (b.dataset.t) { st.taller = b.dataset.t; st.key = null; st.pedida = null; $('kp-err').hidden = true; $('kp-gerr').hidden = true; }
     else if (b.id === 'kp-minus') st.qty = Math.max(1, st.qty - 1);
     else if (b.id === 'kp-plus') st.qty++;
     else if (b.id === 'kp-gminus') st.gqty = Math.max(1, st.gqty - 1);
@@ -332,7 +345,7 @@
     else return;
     render();
   });
-  fecha.addEventListener('change', function () { st.key = fecha.value; render(); });
+  fecha.addEventListener('change', function () { st.key = fecha.value; st.pedida = null; render(); });
   // Viene de "Regalar" en la landing: resalta el bono y, en móvil, baja hasta él
   if (q.get('tipo') === 'bono') {
     $('kp-c-gift').classList.add('kp-card-focus');
