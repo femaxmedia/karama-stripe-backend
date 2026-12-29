@@ -165,7 +165,7 @@ const TALLERES = {
     plazas: 18, extra: 0, cerrada: false,
   },
   // --- FEBRERO 2027 --- (los días 20 y 27 hay dos turnos: m = mañana, t = tarde; en Stripe, fecha_nueva con la clave exacta)
-  // Pendientes de abrir: domingo 21 (recipientes) y domingo 28 (vela postre).
+  // Pendientes de abrir: recipientes (iba el domingo 21, que desde el 29 dic es de vela arco) y domingo 28 (vela postre).
   feb05: {
     inicio: '2027-02-05T17:00:00+01:00',
     descripcion: `Viernes 5 de febrero, 17:00 a 20:00 · ${ADDRESS}`,
@@ -186,11 +186,6 @@ const TALLERES = {
     descripcion: `Sábado 13 de febrero, 10:30 a 13:30 · ${ADDRESS}`,
     plazas: 18, extra: 0, cerrada: false,
   },
-  feb19: {
-    inicio: '2027-02-19T17:00:00+01:00',
-    descripcion: `Viernes 19 de febrero, 17:00 a 20:00 · ${ADDRESS}`,
-    plazas: 18, extra: 0, cerrada: false,
-  },
   feb20m: {
     inicio: '2027-02-20T10:30:00+01:00',
     descripcion: `Sábado 20 de febrero, 10:30 a 13:30 · ${ADDRESS}`,
@@ -199,6 +194,11 @@ const TALLERES = {
   feb20t: {
     inicio: '2027-02-20T17:00:00+01:00',
     descripcion: `Sábado 20 de febrero, 17:00 a 20:00 · ${ADDRESS}`,
+    plazas: 18, extra: 0, cerrada: false,
+  },
+  feb21: {
+    inicio: '2027-02-21T10:30:00+01:00',
+    descripcion: `Domingo 21 de febrero, 10:30 a 13:30 · ${ADDRESS}`,
     plazas: 18, extra: 0, cerrada: false,
   },
   feb26: {
