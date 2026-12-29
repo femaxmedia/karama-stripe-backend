@@ -390,11 +390,21 @@ async function analizarSesion(s, opts = {}) {
 }
 
 async function analizarTodo(opts = {}) {
-  const desde = opts.desde || Math.floor(Date.now() / 1000) - DIAS_ATRAS * 86400;
-  const sesiones = [];
-  await stripe.checkout.sessions
-    .list({ status: 'complete', created: { gte: desde }, limit: 100, expand: ['data.payment_intent.latest_charge'] })
-    .autoPagingEach((s) => { sesiones.push(s); });
+  const ahora = Math.floor(Date.now() / 1000);
+  const desde = opts.desde || ahora - DIAS_ATRAS * 86400;
+  // El periodo se reparte en tramos que se piden a Stripe a la vez (antes, una página detrás de otra: ~10 s al pagar).
+  // Los tramos no se pisan ni dejan huecos; el último queda abierto. Se juntan del más nuevo al más antiguo, como los da Stripe.
+  const TRAMOS = 10;
+  const corte = (n) => desde + Math.floor(((ahora - desde) * n) / TRAMOS);
+  const tramos = await Promise.all(Array.from({ length: TRAMOS }, async (_, n) => {
+    const lista = [];
+    const created = n === TRAMOS - 1 ? { gte: corte(n) } : { gte: corte(n), lt: corte(n + 1) };
+    await stripe.checkout.sessions
+      .list({ status: 'complete', created, limit: 100, expand: ['data.payment_intent.latest_charge'] })
+      .autoPagingEach((s) => { lista.push(s); });
+    return lista;
+  }));
+  const sesiones = tramos.reverse().flat();
   // Se analizan de 10 en 10 a la vez (antes de uno en uno: era lo que hacía lento el pago).
   const filas = new Array(sesiones.length);
   let i = 0;

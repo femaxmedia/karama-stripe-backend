@@ -62,6 +62,25 @@ function origenDe(url) {
   }
 }
 
+// Atajo para abrir el pago antes: /api/plazas guarda las plazas ya calculadas y responde al momento.
+// Si ese dato es de hace menos de 5 minutos y sobran plazas de sobra, no hace falta volver a contar.
+// Con pocas plazas, dato viejo o cualquier duda devuelve null y se cuentan las reservas reales en Stripe.
+const PLAZAS_URL = 'https://karama-stripe-backend.vercel.app/api/plazas';
+const MARGEN = 5;
+async function plazasDeSobra(dateKey, qty) {
+  try {
+    const r = await fetch(PLAZAS_URL, { signal: AbortSignal.timeout(700) });
+    if (!r.ok) return null;
+    const d = await r.json();
+    const f = d.fechas && d.fechas[dateKey];
+    const edad = Date.now() - Date.parse(d.actualizado);
+    if (!f || f.agotado || f.cerrada || !(edad < 5 * 60 * 1000)) return null;
+    return f.quedan - qty >= MARGEN ? f.quedan : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 module.exports = async (req, res) => {
   setCors(req, res);
 
@@ -140,7 +159,7 @@ module.exports = async (req, res) => {
       success_url: urlGracias(returnUrl, 'reserva') || `${baseUrl}?reserva=confirmada`,
       cancel_url: `${baseUrl}?reserva=cancelada`,
     });
-    const comprobarPlazas = getDisponibilidad({ solo: dateKey }).then((d) => d[dateKey].quedan).catch((err) => {
+    const comprobarPlazas = plazasDeSobra(dateKey, qty).then((n) => (n !== null ? n : getDisponibilidad({ solo: dateKey }).then((d) => d[dateKey].quedan))).catch((err) => {
       // Si Stripe no responde, dejamos pasar la reserva para no perder ventas (queda en los logs de Vercel).
       console.error('No se pudo comprobar el aforo, se deja pasar la reserva:', err);
       return null;
